@@ -10,7 +10,7 @@
 2. **Set the direction.** Choose **Mysterious** for Tone and **Short film** for Video format. For a song, you could try **Chill** and **Live performance**. Leave the format on **Auto** to describe the song or film without narrowing it to a specific format.
 3. **Generate ideas.** Click the button or press Ctrl + Enter (⌘ + Enter on Mac) in the topic box. Your previous draft stays visible while you wait. You can cancel without losing it. When the new draft appears, the badge identifies the AI that wrote it.
 4. **Make it yours.** Compare the three titles. Use the pencil to edit any title, the description or the hashtags, then choose **Save changes**. Check names, credits and spoilers before publishing. The AI only has your written brief.
-5. **Copy what you need.** Use a copy icon for one title, the description or the full hashtag list. Click a hashtag to copy just that tag. **Copy all** puts all three titles on separate lines, followed by the description and a space-separated line of hashtags, with blank lines between sections. For a YouTube upload, choose one title. Nothing is published automatically.
+5. **Compare and copy.** Choose **Preview** to try each title with a thumbnail. **Copy selected kit** copies just the chosen title, description and hashtags. Your image stays in this browser until the preview closes. Use a copy icon for one title, the description or the full hashtag list. Click a hashtag to copy just that tag. **Copy all** puts all three titles on separate lines, followed by the description and a space-separated line of hashtags, with blank lines between sections. For a YouTube upload, choose one title. Nothing is published automatically.
 6. **Bookmark a favorite.** Open **Saved** or **History** to restore a draft along with the topic, tone and format that produced it.
 
 ## How the app turns a topic into a draft
@@ -19,16 +19,19 @@ The browser runs a React interface built with Vite. When you generate, it sends 
 
 **Input checks.** The topic can be up to 300 characters and must contain a letter or number. The server uses Zod to verify the input, including whether the video format fits the content type. For example, a trailer belongs to Film and a remix belongs to Song.
 
-**AI generation.** The server combines your brief with writing instructions. It asks for distinct titles, a short description and five relevant hashtags. Both AI options return structured JSON so the page can display and copy each part separately.
+**AI generation.** The server combines your brief with writing instructions. In local and chat modes, it asks for five possible titles, a conversational description and five relevant hashtags. The title prompts cover search terms, a question, a visual detail, a personal line and a poetic angle. The progress indicator follows the local model as it works. The results appear in sequence, and system settings for reduced motion are respected.
 
 | Configuration | How it works |
 | --- | --- |
-| Local AI | With the local model installed and no OpenAI key, the server runs Qwen2.5 1.5B Instruct through `node-llama-cpp`. The model runs on the machine hosting the app. |
+| Custom API | Configure a chat-compatible provider or an API that takes the four input fields directly. See the [deployment guide](DEPLOYMENT.md). Custom settings take priority. A direct API supplies its own writing instructions. |
+| Local AI | With the local model installed and no hosted provider, the server runs Qwen2.5 1.5B Instruct through `node-llama-cpp`. The model runs on the machine hosting the app. |
 | OpenAI | When `OPENAI_API_KEY` is configured on the server, the server sends the brief to OpenAI’s Chat Completions API first. The key stays on the server. If that request fails or produces invalid output, the server tries the installed local model if time remains. |
+
+**How the three titles are chosen.** At startup, a small ranking model learns from 22 original pairs of stronger and weaker titles. When it gets more than three candidates, it considers the topic, length, phrasing and signs of hype. As it selects, the app discounts similar wording. For example, “I Missed My Exit on Purpose” offers a personal angle alongside “Midnight in Tokyo | A Synthwave Night Drive.” This training applies to the title selector. The underlying language model keeps its original weights. The app does not use your drafts as training data.
 
 **Output checks.** The server checks for three distinct titles of up to 100 characters each and a description of 12 to 4,200 characters. It cleans and deduplicates the hashtags, keeping three to five. If the local model returns malformed or invalid text, the server can retry once. The editor allows you to customize the list to between one and ten unique hashtags.
 
-**If something goes wrong.** The server handles one generation at a time. If it’s busy, wait a few seconds and retry. If generation fails, the previous draft stays on screen and the app shows an error. You can simplify your topic and try again.
+**If something goes wrong.** A server with a local model handles one generation at a time. Hosted-only instances allow four simultaneous requests. If it’s busy, wait a few seconds and retry. If generation fails, the previous draft stays on screen and the app shows an error. You can simplify your topic and try again.
 
 ## Where drafts go
 
