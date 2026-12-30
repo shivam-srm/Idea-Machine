@@ -680,6 +680,20 @@ dialog::backdrop {
   resize: vertical;
   width: 100%;
 }
+.editor select {
+  width: 100%;
+  min-height: 46px;
+  padding: 0 11px;
+  background: #222;
+  border: 1px solid #393939;
+  border-radius: 10px;
+}
+.provider-settings {
+  gap: 13px;
+}
+.provider-note {
+  color: var(--muted);
+}
 .editor p[role='alert'] {
   color: #ffafaf;
   margin: 0;

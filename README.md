@@ -60,6 +60,8 @@ Open [localhost:3000](http://localhost:3000). The model setup downloads [Qwen2.5
 
 **Prefer a hosted model?** Skip the model download and configure one of the server options below before starting. Use the [environment template](.env.example) for local testing or the deployment host’s secret settings for production.
 
+Open **API** in the navigation to select the app server, a custom hosted API, or a local API. Custom and local options use an OpenAI-compatible Chat Completions endpoint. Requests go directly from the browser, so the endpoint must allow CORS. The key stays in page memory only and is not saved; use this only on a trusted device. For Ollama, enable its browser origins and use `http://localhost:11434/v1/chat/completions` with the model installed locally.
+
 | Provider | Server configuration |
 | --- | --- |
 | OpenAI | Set `OPENAI_API_KEY`. The default model is `gpt-4o-mini`. |

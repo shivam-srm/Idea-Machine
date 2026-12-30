@@ -42,6 +42,22 @@ try {
   const topic = page.locator('#topic')
   const clipboard = () => page.evaluate(() => navigator.clipboard.readText())
   await page.getByText('Example', { exact: true }).waitFor()
+  await click('API settings')
+  await page.getByLabel('Generation provider').selectOption('local')
+  await page.getByLabel('API key (optional for local APIs)').fill('browser-only-test-key')
+  await click('Save settings')
+  const savedProvider = await page.evaluate(() =>
+    localStorage.getItem('idea-machine-provider-v1'),
+  )
+  assert.ok(savedProvider.includes('localhost:11434'))
+  assert.ok(!savedProvider.includes('browser-only-test-key'))
+  await click('API settings')
+  assert.equal(
+    await page.getByLabel('API key (optional for local APIs)').inputValue(),
+    'browser-only-test-key',
+  )
+  await page.getByLabel('Generation provider').selectOption('server')
+  await click('Save settings')
   await page.evaluate(() => document.fonts.ready)
   const animation = (selector) =>
     page

@@ -1,3 +1,5 @@
+import { requestBrowserIdeas } from './browser-api.js'
+
 const messages = {
   start: 'Preparing your draft…',
   ideas: 'Generating your ideas…',
@@ -6,7 +8,10 @@ const messages = {
   hashtags: 'Choosing hashtags…',
 }
 
-export async function requestIdeas(input, signal, report) {
+export async function requestIdeas(input, signal, report, provider, apiKey) {
+  if (provider?.mode && provider.mode !== 'server')
+    return requestBrowserIdeas(provider, apiKey, input, signal, report)
+
   const deadline = AbortSignal.any([signal, AbortSignal.timeout(80000)])
   let response
   for (let attempt = 0; ; attempt++) {

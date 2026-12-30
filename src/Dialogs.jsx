@@ -1,5 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react'
 import { Bookmark, Check, Slate, History, Notes, Bin, X } from './Icons'
+import { validateProviderSettings } from './provider'
 
 export function Modal({ title, close, children, className }) {
   const ref = useRef()
@@ -177,6 +178,94 @@ export function Help({ close }) {
           any bookmark intact.
         </p>
       </div>
+    </Modal>
+  )
+}
+
+export function ProviderSettings({ settings, apiKey, close, save }) {
+  const [mode, setMode] = useState(settings.mode)
+  const [endpoint, setEndpoint] = useState(settings.endpoint)
+  const [model, setModel] = useState(settings.model)
+  const [key, setKey] = useState(apiKey)
+  const [error, setError] = useState('')
+
+  function chooseMode(next) {
+    setMode(next)
+    if (next === 'local' && !endpoint) {
+      setEndpoint('http://localhost:11434/v1/chat/completions')
+      setModel('qwen2.5')
+    } else if (next === 'custom' && !endpoint) {
+      setEndpoint('https://api.openai.com/v1/chat/completions')
+      setModel('gpt-4o-mini')
+    }
+  }
+
+  function submit(e) {
+    e.preventDefault()
+    const problem = validateProviderSettings({ mode, endpoint, model })
+    if (problem) return setError(problem)
+    save({ mode, endpoint: endpoint.trim(), model: model.trim(), apiKey: mode === 'server' ? '' : key })
+  }
+
+  return (
+    <Modal title="API settings" close={close}>
+      <form className="editor provider-settings" onSubmit={submit}>
+        <label>
+          Generation provider
+          <select value={mode} onChange={(e) => chooseMode(e.target.value)}>
+            <option value="server">App server</option>
+            <option value="custom">Custom API</option>
+            <option value="local">Local API</option>
+          </select>
+        </label>
+        {mode !== 'server' && (
+          <>
+            <label>
+              OpenAI-compatible endpoint
+              <input
+                type="url"
+                required
+                autoComplete="url"
+                value={endpoint}
+                placeholder={
+                  mode === 'local'
+                    ? 'http://localhost:11434/v1/chat/completions'
+                    : 'https://api.example.com/v1/chat/completions'
+                }
+                onChange={(e) => setEndpoint(e.target.value)}
+              />
+            </label>
+            <label>
+              Model
+              <input
+                required
+                value={model}
+                placeholder={mode === 'local' ? 'qwen2.5' : 'gpt-4o-mini'}
+                onChange={(e) => setModel(e.target.value)}
+              />
+            </label>
+            <label>
+              API key (optional for local APIs)
+              <input
+                type="password"
+                autoComplete="off"
+                spellCheck="false"
+                value={key}
+                onChange={(e) => setKey(e.target.value)}
+              />
+            </label>
+          </>
+        )}
+        <p className="provider-note">
+          {mode === 'server'
+            ? 'Use the Node app server configured by its environment variables. GitHub Pages does not include a server.'
+            : 'The browser sends your request and key directly to this endpoint. The key stays in memory only. The endpoint must allow browser CORS access. Local API example: Ollama at localhost:11434.'}
+        </p>
+        {error && <p role="alert">{error}</p>}
+        <button className="primary">
+          <Check size={19} /> Save settings
+        </button>
+      </form>
     </Modal>
   )
 }

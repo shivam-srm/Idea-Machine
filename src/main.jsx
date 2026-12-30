@@ -23,9 +23,10 @@ import {
 } from './Icons'
 import { Preview } from './Preview'
 import { requestIdeas } from './request'
-import { Editor, Help, Library } from './Dialogs'
+import { Editor, Help, Library, ProviderSettings } from './Dialogs'
 import { sample, filmSample, suggestions, readLibrary, storageKey, fullText } from './content'
 import { formats, tones, limit } from '../shared'
+import { readProviderSettings, saveProviderSettings } from './provider'
 import './styles.css'
 import './motion.css'
 
@@ -289,6 +290,8 @@ function App() {
   const [input, setInput] = useState(sample.input)
   const [draft, setDraft] = useState(items.find((d) => d.id === 'sample') || sample)
   const [modal, setModal] = useState('')
+  const [provider, setProvider] = useState(readProviderSettings)
+  const [apiKey, setApiKey] = useState('')
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
   const [notice, setNotice] = useState('')
@@ -346,7 +349,7 @@ function App() {
     setError('')
     setBusy('Preparing your draft…')
     try {
-      const data = await requestIdeas(input, controller.signal, setBusy)
+      const data = await requestIdeas(input, controller.signal, setBusy, provider, apiKey)
       if (data.error) {
         setError(data.error)
         return
@@ -356,9 +359,13 @@ function App() {
       show(d)
       store([d, ...library.current])
       toast('New ideas ready')
-    } catch {
+    } catch (error) {
       if (!controller.signal.aborted)
-        setError('Generation interrupted. Check your connection and try again.')
+        setError(
+          provider.mode !== 'server' && error instanceof Error
+            ? error.message
+            : 'Generation interrupted. Check your connection and try again.',
+        )
     } finally {
       request.current = null
       setBusy(false)
@@ -395,6 +402,10 @@ function App() {
             <button aria-label="Saved" onClick={() => setModal('Saved')}>
               <Bookmark />
               <span>Saved</span>
+            </button>
+            <button aria-label="API settings" onClick={() => setModal('settings')}>
+              <Faders />
+              <span>API</span>
             </button>
             <span className="divider" />
             <button aria-label="How it works" title="How it works" onClick={() => setModal('help')}>
@@ -472,6 +483,22 @@ function App() {
       </footer>
       {modal === 'preview' && <Preview draft={draft} close={close} copy={copy} />}
       {modal === 'help' && <Help close={close} />}
+      {modal === 'settings' && (
+        <ProviderSettings
+          settings={provider}
+          apiKey={apiKey}
+          close={close}
+          save={(next) => {
+            const { apiKey: key, ...settings } = next
+            setProvider(settings)
+            setApiKey(key)
+            close()
+            if (!saveProviderSettings(settings))
+              toast('Settings will be remembered only until this tab closes.')
+            else toast('API settings saved')
+          }}
+        />
+      )}
       {modal === 'edit' && (
         <Editor
           draft={draft}
