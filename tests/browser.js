@@ -1,0 +1,114 @@
+import assert from 'node:assert/strict'
+import { once } from 'node:events'
+import { existsSync } from 'node:fs'
+import { chromium } from 'playwright'
+import { createApp } from '../server/app.js'
+import { sample, fullText } from '../src/content.js'
+import { setTimeout as delay } from 'node:timers/promises'
+
+const result = {
+  ...sample,
+  titles: ['Letters from the Future', 'The Midnight Bus', 'A Letter for the Driver'],
+  source: 'Local AI',
+}
+const live = process.env.LIVE_URL
+const server = live
+  ? null
+  : createApp(async (input, signal, progress) => {
+      progress('titles')
+      await delay(350, null, { signal })
+      if (input.topic === 'Fail') throw Error('test failure')
+      return result
+    }).listen(0, '127.0.0.1')
+if (server) await once(server, 'listening')
+const url = live || 'http://127.0.0.1:' + server.address().port
+const browser = await chromium.launch({
+  executablePath:
+    process.env.CHROMIUM_PATH ||
+    (existsSync('/usr/bin/chromium') ? '/usr/bin/chromium' : undefined),
+})
+try {
+  const page = await browser.newPage({ permissions: ['clipboard-read', 'clipboard-write'] })
+  page.setDefaultTimeout(5000)
+  const errors = []
+  page.on('pageerror', (e) => errors.push(e.message))
+  await page.goto(url)
+  const button = (name) => page.getByRole('button', { name, exact: true })
+  const click = (name) => button(name).click()
+  const topic = page.locator('#topic')
+  const clipboard = () => page.evaluate(() => navigator.clipboard.readText())
+  await page.getByText('Example', { exact: true }).waitFor()
+  await page.evaluate(() => document.fonts.ready)
+  for (const width of [1440, 1280, 1024, 860, 800, 620, 430, 390, 360, 320]) {
+    await page.setViewportSize({ width, height: 768 })
+    assert.ok(
+      await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth),
+      'overflow ' + width,
+    )
+  }
+  await page.setViewportSize({ width: 1280, height: 768 })
+  await click('Copy all')
+  assert.equal(await clipboard(), fullText(sample))
+  await click('Copy title 2')
+  assert.equal(await clipboard(), sample.titles[1])
+  await click('Film')
+  await click('Generate ideas')
+  await page.getByRole('alert').waitFor()
+  await click('Surprise me')
+  assert.ok((await topic.inputValue()).length > 10)
+  await topic.fill('A night bus driver gets a letter written ten years in the future')
+  await page.getByLabel('Tone', { exact: true }).selectOption('Mysterious')
+  await page.getByLabel('Video format', { exact: true }).selectOption('Short film')
+  await topic.press('Control+Enter')
+  await page.locator('.progress').waitFor()
+  await click('Cancel generation')
+  await button('Generate ideas').waitFor()
+  assert.equal(await page.locator('.badge').textContent(), 'Example')
+  await delay(800)
+  await page.setViewportSize({ width: 390, height: 844 })
+  await click('Generate ideas')
+  await page.locator('.progress').waitFor()
+  await page.getByText('Local AI', { exact: true }).waitFor({ timeout: 85000 })
+  console.log('Generated titles', await page.locator('ol li').allTextContents())
+  assert.equal(await page.locator('ol li').count(), 3)
+  await click('Save ideas')
+  await click('Edit ideas')
+  await page.getByLabel('Title 1', { exact: true }).fill('Future Mail | A Short Film')
+  await click('Save changes')
+  await page.reload()
+  await click('Saved')
+  await page.locator('.entry').first().click()
+  await click('Copy title 1')
+  assert.equal(await clipboard(), 'Future Mail | A Short Film')
+  assert.equal(await page.locator('select').last().inputValue(), 'Short film')
+  await click('History')
+  await click('Remove from history')
+  await page.getByText('No history yet').waitFor()
+  await page.keyboard.press('Escape')
+  await click('Saved')
+  await click('Remove bookmark')
+  await page.getByText('No saved ideas yet').waitFor()
+  await click('Close')
+  await click('Song')
+  assert.equal(await page.locator('select').last().inputValue(), 'Auto')
+  if (!live) {
+    await topic.fill('Fail')
+    await click('Generate ideas')
+    await page.getByRole('alert').waitFor()
+    await page.getByText('Future Mail | A Short Film').waitFor()
+  } else {
+    await topic.fill('A dreamy electronic dance track about a summer night in Mumbai')
+    await click('Generate ideas')
+    await page.locator('.progress').waitFor()
+    await page.locator('.progress').waitFor({ state: 'hidden', timeout: 85000 })
+    assert.equal(await page.getByRole('alert').count(), 0)
+    console.log('Song titles', await page.locator('ol li').allTextContents())
+  }
+  assert.deepEqual(errors, [])
+  console.log(
+    'Passed viewport, copy, validation, cancellation, generation, editing, bookmarks and history checks.',
+  )
+} finally {
+  await browser.close()
+  server?.close()
+}
