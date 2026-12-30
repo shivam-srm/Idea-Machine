@@ -384,7 +384,7 @@ function App() {
       <header>
         <nav className="wrap between">
           <div className="brand">
-            <img src="/mark.svg" alt="" />
+            <img src={`${import.meta.env.BASE_URL}mark.svg`} alt="" />
             Idea Machine
           </div>
           <div className="nav-links">
@@ -407,8 +407,18 @@ function App() {
         <div className="hero">
           <div className="art" aria-hidden="true" data-playing={!!busy}>
             <div className="cover" data-type={input.type}>
-              <img className="song-art" src="/studio.png" alt="" fetchPriority="high" />
-              <img className="film-art" src="/film.png" alt="" fetchPriority="low" />
+              <img
+                className="song-art"
+                src={`${import.meta.env.BASE_URL}studio.png`}
+                alt=""
+                fetchPriority="high"
+              />
+              <img
+                className="film-art"
+                src={`${import.meta.env.BASE_URL}film.png`}
+                alt=""
+                fetchPriority="low"
+              />
               <i className="glint" />
               <i className="glint" />
               <i className="glint" />
