@@ -1,7 +1,7 @@
 import React, { useState, useRef, useEffect } from 'react'
 import { Modal } from './Dialogs'
 import { useClipping } from './useClipping'
-import { Check, Copy, Picture, X } from './Icons'
+import { Check, Copy, Picture, StudioMark, X } from './Icons'
 import './preview.css'
 
 export function Preview({ draft, initialIndex = 0, close, copy }) {
@@ -60,7 +60,7 @@ export function Preview({ draft, initialIndex = 0, close, copy }) {
                 )}
               </div>
               <div className="video-info">
-                <img src={`${import.meta.env.BASE_URL}mark.svg`} width="34" height="34" alt="" />
+                <StudioMark />
                 <div>
                   <strong ref={headline} key={index} dir="auto">
                     {title}

@@ -81,8 +81,9 @@
   padding: 15px 13px;
   min-height: 101px;
 }
-.video-info img {
+.video-info .studio-mark {
   width: 34px;
+  height: 34px;
 }
 .video-info strong {
   font-size: 15px;
