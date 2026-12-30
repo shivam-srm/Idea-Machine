@@ -79,6 +79,22 @@ test("custom API sends its bearer key directly", async () => {
   assert.equal(result.titles.length, 3);
 });
 
+test("direct API draft responses are accepted without a Chat Completions wrapper", async () => {
+  const result = await requestBrowserIdeas(
+    {
+      mode: "local",
+      endpoint: "http://localhost:3000/api/generate",
+      model: "local",
+    },
+    "",
+    sample.input,
+    AbortSignal.timeout(2000),
+    () => {},
+    async () => Response.json(draft),
+  );
+  assert.deepEqual(result, { ...draft, source: "Local API" });
+});
+
 test("provider validation and persistence never save an API key", () => {
   assert.match(
     validateProviderSettings({

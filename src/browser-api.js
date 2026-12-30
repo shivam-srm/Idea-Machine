@@ -8,12 +8,22 @@ const clean = (value) =>
 
 function parseDraft(content, source) {
   let data;
-  try {
-    data = JSON.parse(content.replace(/^```(?:json)?\s*|\s*```$/gi, ""));
-  } catch {
-    throw new Error(
-      "The API returned invalid JSON. Check that the selected model supports JSON output.",
-    );
+  if (typeof content === "string") {
+    try {
+      data = JSON.parse(content.replace(/^```(?:json)?\s*|\s*```$/gi, ""));
+    } catch {
+      throw new Error(
+        "The API returned invalid JSON. Check that the selected model supports JSON output.",
+      );
+    }
+  } else if (
+    content &&
+    typeof content === "object" &&
+    !Array.isArray(content)
+  ) {
+    data = content;
+  } else {
+    throw new Error("The API returned an unsupported response.");
   }
   const titles = [];
   if (Array.isArray(data?.titles)) {
@@ -118,10 +128,11 @@ export async function requestBrowserIdeas(
     throw new Error("The API returned an unreadable response.");
   }
   const content = payload?.choices?.[0]?.message?.content;
-  if (typeof content !== "string")
-    throw new Error(
-      "The API response did not contain a Chat Completions message.",
-    );
   report("Checking the generated draft…");
-  return parseDraft(content, local ? "Local API" : "Custom API");
+  const source = local ? "Local API" : "Custom API";
+  if (typeof content === "string" || (content && typeof content === "object"))
+    return parseDraft(content, source);
+  if (payload && typeof payload === "object")
+    return parseDraft(payload, source);
+  throw new Error("The API response did not contain a usable draft.");
 }
