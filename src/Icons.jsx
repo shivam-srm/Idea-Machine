@@ -62,12 +62,12 @@ export const Notes = glyph(
 )
 export const Slate = glyph(
   <>
-    <path d="m2 6 18.4-4 .9 4-18.4 4zM3 10h18v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2Z" />
-    <path
-      d="m6.1 5.1 3.4 3.2m3.3-4.7 3.4 3.3M10 13v5l4.6-2.5Z"
-      fill="currentColor"
-      strokeWidth="1.6"
-    />
+    <g className="clapper">
+      <path d="m2 6 18.4-4 .9 4-18.4 4z" />
+      <path d="m6.1 5.1 3.4 3.2m3.3-4.7 3.4 3.3" strokeWidth="1.6" />
+    </g>
+    <path d="M3 10h18v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2Z" />
+    <path d="M10 13v5l4.6-2.5Z" fill="currentColor" strokeWidth="1.6" />
   </>,
 )
 export const Wave = glyph(<path d="M2 11v3m4-7v10m4-14v18m4-12v6m4-10v14m4-9v4" />)
@@ -115,3 +115,10 @@ export const Bin = glyph(<path d="M3 6h18M9 3h6M5 6l1.3 15h11.4L19 6m-9 5v5m4-5v
 export const Check = glyph(<path d="m4 12 5.2 5.2L20 6.4" />)
 export const ChevronDown = glyph(<path d="m5.4 9 6.6 6.1L18.6 9" />)
 export const X = glyph(<path d="M5.5 5.5 18.5 18.5m0-13-13 13" />)
+export const Picture = glyph(
+  <>
+    <rect x="2" y="4" width="20" height="16" rx="3" />
+    <circle cx="8" cy="9" r="1.5" />
+    <path d="m3 18 5-5 3 3 5-6 6 7" />
+  </>,
+)

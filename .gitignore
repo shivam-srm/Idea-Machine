@@ -4,3 +4,6 @@ models/
 .env
 *.log
 check.js
+
+.env.*
+!.env.example

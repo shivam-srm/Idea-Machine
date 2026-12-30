@@ -178,8 +178,14 @@ h1 {
   height: 91%;
   opacity: 0.5;
 }
-.art img {
+.cover {
   position: relative;
+  width: 100%;
+  aspect-ratio: 3;
+  mix-blend-mode: screen;
+}
+.art img {
+  display: block;
   width: 100%;
   mix-blend-mode: screen;
   mask-image: linear-gradient(90deg, transparent, #000 18%, #000 92%, transparent);
@@ -554,6 +560,9 @@ li .icon {
   align-items: center;
   gap: 10px;
   margin-bottom: 17px;
+}
+.progress strong {
+  font-weight: inherit;
 }
 .progress span {
   display: flex;
@@ -1016,13 +1025,4 @@ footer svg {
 footer strong {
   color: #ddd;
   font-weight: 640;
-}
-.primary:hover svg {
-  transform: rotate(360deg);
-  transition: transform 0.8s cubic-bezier(0.2, 0.7, 0.18, 1);
-}
-@media (prefers-reduced-motion: reduce) {
-  .primary:hover svg {
-    transform: none;
-  }
 }

@@ -1,18 +1,38 @@
+import { rateLimit } from 'express-rate-limit'
 import express from 'express'
 import { generate, brief } from './generate.js'
 
-export function createApp(run = generate) {
+export function createApp(
+  run = generate,
+  { maxActive = 1, production = process.env.NODE_ENV === 'production' } = {},
+) {
   const app = express()
   app.disable('x-powered-by')
   app.use((req, res, next) => {
     res.set(
       'Content-Security-Policy',
-      "default-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'",
+      "default-src 'self'; img-src 'self' blob:; object-src 'none'; base-uri 'none'; form-action 'self'",
     )
     next()
   })
+  app.get('/api/health', (_req, res) => res.json({ status: 'ok' }))
+  if (production) {
+    const hops = Number(process.env.TRUST_PROXY_HOPS || 0)
+    if (!Number.isSafeInteger(hops) || hops < 0) throw new Error('Invalid TRUST_PROXY_HOPS')
+    if (hops) app.set('trust proxy', hops)
+    app.use(
+      '/api/generate',
+      rateLimit({
+        windowMs: 60000,
+        limit: 10,
+        standardHeaders: 'draft-8',
+        legacyHeaders: false,
+        message: { error: 'You’ve reached the request limit. Please wait a minute and try again.' },
+      }),
+    )
+  }
   app.use(express.json({ limit: '6kb' }))
-  let busy = false
+  let active = 0
   app.post('/api/generate', async (req, res) => {
     res.set('Cache-Control', 'no-store')
     const input = brief.safeParse(req.body)
@@ -20,10 +40,10 @@ export function createApp(run = generate) {
       return res
         .status(400)
         .json({ error: 'Check your topic, tone and video format, then try again.' })
-    if (busy)
+    if (active >= maxActive)
       return res
         .status(429)
-        .json({ error: 'The generator is busy. Please try again in a few seconds.' })
+        .json({ code: 'busy', error: 'The generator is busy. Please try again in a few seconds.' })
     const streaming = req.get('Accept') === 'application/x-ndjson'
     const progress = (stage) => {
       if (streaming && !res.destroyed) res.write(JSON.stringify({ stage }) + '\n')
@@ -33,7 +53,7 @@ export function createApp(run = generate) {
       res.set('X-Accel-Buffering', 'no')
       progress('start')
     }
-    busy = true
+    active++
     const controller = new AbortController()
     res.on('close', () => controller.abort())
     try {
@@ -50,7 +70,7 @@ export function createApp(run = generate) {
       if (streaming) res.end(JSON.stringify(failure) + '\n')
       else res.status(503).json(failure)
     } finally {
-      busy = false
+      active--
     }
   })
   app.use(express.static('dist'))

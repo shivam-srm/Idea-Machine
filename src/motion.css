@@ -1,0 +1,188 @@
+/* Glints follow the three highlights on the 3:1 cover at every viewport. */
+.glint {
+  position: absolute;
+  width: 4.5%;
+  aspect-ratio: 1;
+  background: white;
+  clip-path: polygon(50% 0, 57% 41%, 100% 50%, 57% 58%, 50% 100%, 43% 58%, 0 50%, 43% 41%);
+  opacity: 0;
+  translate: -50% -50%;
+}
+.glint:nth-of-type(1) {
+  left: 18.2%;
+  top: 47%;
+  --delay: 0.62s;
+}
+.glint:nth-of-type(2) {
+  left: 36.8%;
+  top: 15%;
+  --delay: 0.16s;
+}
+.glint:nth-of-type(3) {
+  left: 74.4%;
+  top: 79%;
+  --delay: 1s;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .hero-text {
+    animation: rise 460ms ease-out both;
+  }
+  .art::before {
+    animation: glow 1.5s ease-out;
+  }
+  .glint {
+    animation: shimmer 2.1s ease-in-out var(--delay) both;
+  }
+  .art[data-playing='true'] .glint {
+    animation-iteration-count: infinite;
+    animation-duration: 3s;
+  }
+  .art[data-playing='true']::before {
+    animation: glow 2s ease-in-out infinite;
+  }
+  .hero:hover .art::before {
+    opacity: 0.9;
+  }
+  .types button {
+    transition:
+      background-color 0.22s,
+      color 0.22s,
+      border-color 0.22s;
+  }
+  .types button:first-child[aria-pressed='true'] svg {
+    animation: swing 0.45s ease-out;
+  }
+  .types button[aria-pressed='true'] .clapper {
+    transform-origin: 3px 10px;
+    animation: clap 0.48s ease-out;
+  }
+  .types button svg {
+    overflow: visible;
+  }
+  .primary:not(.cancel):hover svg {
+    animation: spin 0.8s cubic-bezier(0.25, 0.74, 0.17, 1);
+  }
+  .actions button[aria-pressed='true'] svg {
+    animation: stamp 0.33s ease-out;
+  }
+  .progress strong,
+  dialog[open] {
+    animation: rise 0.24s ease-out;
+  }
+  dialog[open]::backdrop {
+    animation: fade-in 0.19s ease-out;
+  }
+  .ideas[data-example='false'] {
+    & ol li,
+    & .result-block p,
+    & .tags {
+      animation: rise 0.34s ease-out backwards;
+    }
+    & ol li:nth-child(2) {
+      animation-delay: 0.055s;
+    }
+    & ol li:nth-child(3) {
+      animation-delay: 0.11s;
+    }
+    & .result-block p {
+      animation-delay: 0.165s;
+    }
+    & .tags {
+      animation-delay: 0.22s;
+    }
+  }
+  @media (hover: hover) {
+    .ideas ol li {
+      transition: background 0.2s;
+    }
+    .ideas ol li:hover {
+      background: #2c2c2c;
+    }
+    .tags button:hover {
+      transform: translateY(-2px);
+    }
+  }
+}
+
+@keyframes fade-in {
+  from {
+    opacity: 0;
+  }
+}
+@keyframes rise {
+  from {
+    opacity: 0;
+    transform: translateY(9px);
+  }
+}
+@keyframes spin {
+  to {
+    transform: rotate(1turn);
+  }
+}
+@keyframes stamp {
+  0% {
+    transform: scale(0.8);
+  }
+  55% {
+    transform: scale(1.24) rotate(-6deg);
+  }
+}
+@keyframes clap {
+  30% {
+    transform: rotate(-19deg);
+  }
+  62% {
+    transform: rotate(10deg);
+  }
+  75% {
+    transform: rotate(3deg);
+  }
+}
+@keyframes swing {
+  25% {
+    transform: translateY(-3px) rotate(14deg);
+  }
+  65% {
+    transform: rotate(-12deg);
+  }
+}
+@keyframes shimmer {
+  0%,
+  50%,
+  100% {
+    opacity: 0;
+    transform: scale(0.45);
+  }
+  23% {
+    opacity: 0.95;
+    transform: scale(1.14);
+  }
+}
+@keyframes glow {
+  0%,
+  100% {
+    opacity: 0.5;
+  }
+  45% {
+    opacity: 1;
+  }
+}
+.cover img {
+  position: absolute;
+  inset: 0;
+  transition: opacity 0.38s ease;
+}
+.cover[data-type='Song'] .film-art,
+.cover[data-type='Film'] .song-art {
+  opacity: 0;
+}
+.cover[data-type='Film'] .glint:nth-of-type(2) {
+  left: 33.2%;
+  top: 13%;
+}
+.cover[data-type='Film'] .glint:nth-of-type(3) {
+  left: 77.8%;
+  top: 78%;
+}

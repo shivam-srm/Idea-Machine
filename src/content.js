@@ -9,12 +9,31 @@ export const sample = {
   },
   titles: [
     'Midnight in Tokyo | A Synthwave Night Drive',
-    'Neon Dreams — Driving Through Tokyo at Midnight',
+    'I Missed My Exit on Purpose',
     'What Tokyo Sounds Like After Midnight',
   ],
   description:
-    'Cruise through neon-lit Tokyo with dreamy synths and a steady retro beat. This synthwave track is your soundtrack for late-night drives, empty highways, and city lights.',
+    'You know that feeling when you’re almost home, but the song’s too good to stop? I made this synthwave track for one more lap around Tokyo after midnight.',
   hashtags: ['#Synthwave', '#Tokyo', '#NightDrive', '#RetroWave', '#NeonLights'],
+}
+
+export const filmSample = {
+  id: 'film-sample',
+  source: 'Example',
+  input: {
+    type: 'Film',
+    topic: 'A short film about a night bus driver who gets a letter from her future self',
+    tone: 'Catchy',
+    format: 'Auto',
+  },
+  titles: [
+    'The Last Route | A Time Travel Short Film',
+    'Would You Open a Letter From Your Future Self?',
+    'The Handwriting Was Hers',
+  ],
+  description:
+    'A night bus driver opens a letter in her own handwriting. The date at the top is ten years from now. What would you want to know?',
+  hashtags: ['#ShortFilm', '#TimeTravel', '#NightBus', '#SciFiShort', '#Mystery'],
 }
 
 export const suggestions = {

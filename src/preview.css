@@ -1,0 +1,242 @@
+.open-preview,
+.choose-image {
+  color: var(--green);
+  font-size: 13px;
+  font-weight: 600;
+  gap: 6px;
+  min-height: 34px;
+}
+.open-preview {
+  margin-left: auto;
+}
+.open-preview:hover,
+.choose-image:hover {
+  color: #7ff6ad;
+}
+.open-preview:disabled {
+  color: var(--muted);
+}
+.preview {
+  width: min(820px, 95%);
+  max-height: 94dvh;
+}
+.preview .dialog-inner {
+  padding: 26px;
+}
+.comparison {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 30px;
+  padding-top: 8px;
+}
+.mock {
+  align-self: center;
+  text-align: center;
+  min-width: 0;
+}
+.phone {
+  border-radius: 22px;
+  background: radial-gradient(ellipse at 28% 5%, #2c684b, transparent 72%), #12251b;
+  padding: 22px 16px;
+}
+.feed {
+  background: #0d0d0d;
+  border-radius: 14px;
+  overflow: hidden;
+  text-align: left;
+  box-shadow: 0 15px 28px #0005;
+}
+.thumbnail {
+  aspect-ratio: 16/9;
+  background: radial-gradient(ellipse, #175637, transparent 75%), #020b06;
+  display: grid;
+  place-items: center;
+}
+.thumbnail img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  min-height: 0;
+  max-height: 100%;
+  aspect-ratio: 16/9;
+}
+.thumbnail .placeholder {
+  object-fit: contain;
+  mix-blend-mode: screen;
+  filter: hue-rotate(15deg);
+}
+.video-info {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 15px 13px;
+  min-height: 101px;
+}
+.video-info img {
+  width: 34px;
+}
+.video-info strong {
+  font-size: 15px;
+  font-weight: 600;
+  line-height: 1.34;
+  overflow-wrap: anywhere;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  animation: rise 0.25s ease-out;
+}
+.preview small {
+  font-size: 12px;
+  display: block;
+  margin-top: 5px;
+  color: #b3b3b3;
+  line-height: 1.45;
+}
+.image-actions {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  margin-top: 12px;
+}
+.mock p[role='alert'] {
+  color: #ffc1ba;
+}
+.options {
+  min-width: 0;
+}
+.options h3 {
+  font-size: 19px;
+}
+.options fieldset {
+  display: grid;
+  gap: 8px;
+  grid-template-columns: 1fr;
+}
+.options legend {
+  position: absolute;
+  clip-path: inset(50%);
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+}
+.options label {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  border-radius: 12px;
+  padding: 11px 12px;
+  background: #222;
+  border: 1px solid #393939;
+  cursor: pointer;
+  font-weight: 540;
+  font-size: 14px;
+  line-height: 1.35;
+  overflow-wrap: anywhere;
+}
+.options label:hover {
+  border-color: #888;
+}
+.options input {
+  accent-color: var(--green);
+  margin: 0;
+  flex-shrink: 0;
+  width: 16px;
+  height: 16px;
+}
+.options label.picked {
+  border-color: var(--green);
+  background: #143221;
+}
+.options label svg {
+  margin-left: auto;
+  color: var(--green);
+}
+.options label small {
+  margin-top: 3px;
+  font-weight: 400;
+}
+.options .primary {
+  margin-top: 18px;
+}
+.options > small {
+  text-align: center;
+  margin-top: 9px;
+}
+@media (max-width: 740px) {
+  .preview {
+    width: min(420px, 96%);
+  }
+  .preview .dialog-inner {
+    padding: 16px;
+  }
+  .preview .modal-head {
+    margin-bottom: 6px;
+  }
+  .comparison {
+    grid-template-columns: 1fr;
+    gap: 18px;
+  }
+  .phone {
+    padding: 10px;
+  }
+  .feed {
+    max-width: 304px;
+    margin: auto;
+  }
+  .video-info {
+    padding: 10px;
+    min-height: 82px;
+  }
+  .image-actions {
+    margin-top: 2px;
+  }
+  .preview .privacy {
+    margin-top: 0;
+  }
+  .options h3 {
+    font-size: 17px;
+  }
+  .options p {
+    margin: 3px 0 9px;
+  }
+  .options label {
+    padding: 9px;
+  }
+}
+@media (max-width: 375px) {
+  .line {
+    gap: 6px;
+  }
+  .badge {
+    padding: 3px 5px;
+    font-size: 11px;
+  }
+  .open-preview {
+    gap: 4px;
+  }
+}
+@media (max-width: 740px) {
+  .preview .dialog-inner {
+    padding: 12px 16px 16px;
+  }
+  .preview .comparison {
+    gap: 12px;
+    padding-top: 2px;
+  }
+  .preview .phone {
+    padding: 8px;
+  }
+  .preview .options .primary {
+    margin-top: 12px;
+  }
+  .preview .options > small {
+    margin-top: 4px;
+  }
+  .video-info {
+    min-height: 76px;
+    padding: 8px 10px;
+  }
+}

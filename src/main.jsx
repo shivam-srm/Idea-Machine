@@ -21,11 +21,13 @@ import {
   Record,
   X,
 } from './Icons'
+import { Preview } from './Preview'
 import { requestIdeas } from './request'
 import { Editor, Help, Library } from './Dialogs'
-import { sample, suggestions, readLibrary, storageKey, fullText } from './content'
+import { sample, filmSample, suggestions, readLibrary, storageKey, fullText } from './content'
 import { formats, tones, limit } from '../shared'
 import './styles.css'
+import './motion.css'
 
 const newId = () => crypto.randomUUID?.() ?? crypto.getRandomValues(new Uint32Array(4)).join('-')
 
@@ -53,7 +55,11 @@ function Brief({ input, update, submit, busy, error, cancel }) {
   function choose(next) {
     if (type === next) return
     previous.current[type] = topic
-    update({ type: next, topic: previous.current[next] ?? '', format: 'Auto' })
+    update({
+      type: next,
+      topic: previous.current[next] ?? (next === 'Film' ? filmSample : sample).input.topic,
+      format: 'Auto',
+    })
   }
   function surprise() {
     const choices = suggestions[type].filter((s) => s !== topic)
@@ -158,7 +164,7 @@ function Brief({ input, update, submit, busy, error, cancel }) {
   )
 }
 
-function Ideas({ draft, copy, busy, save, edit, section }) {
+function Ideas({ draft, copy, busy, save, edit, section, preview }) {
   const { titles, description, hashtags, saved, source } = draft
   function copyIcon(value, label) {
     return (
@@ -174,7 +180,13 @@ function Ideas({ draft, copy, busy, save, edit, section }) {
   }
   const bookmark = saved ? 'Remove from saved' : 'Save ideas'
   return (
-    <section className="card ideas" ref={section} aria-label="Your upload kit" tabIndex={-1}>
+    <section
+      className="card ideas"
+      data-example={source === 'Example'}
+      ref={section}
+      aria-label="Your upload kit"
+      tabIndex={-1}
+    >
       <div className="between panel-head">
         <h2>
           <Tape />
@@ -214,53 +226,59 @@ function Ideas({ draft, copy, busy, save, edit, section }) {
             <i />
             <i />
           </span>
-          {busy}
+          <strong key={busy}>{busy}</strong>
         </div>
       )}
-      <div className="result-block">
-        <div className="line">
-          <h3>
-            <Headline />
-            Title ideas
-          </h3>
-          <span className="badge">{source}</span>
-        </div>
-        <ol>
-          {titles.map((title, i) => (
-            <li key={i}>
-              <span className="num">0{i + 1}</span>
-              <span dir="auto">{title}</span>
-              {copyIcon(title, 'title ' + (i + 1))}
-            </li>
-          ))}
-        </ol>
-      </div>
-      <div className="result-block">
-        <div className="between">
-          <h3>
-            <Lines />
-            Description
-          </h3>
-          {copyIcon(description, 'description')}
-        </div>
-        <p dir="auto">{description}</p>
-      </div>
-      <div className="result-block">
-        <div className="between">
-          <h3>
-            <Hash />
-            Hashtags
-          </h3>
-          {copyIcon(hashtags.join(' '), 'hashtags')}
-        </div>
-        <div className="tags">
-          {hashtags.map((tag) => (
-            <button key={tag} title={'Copy ' + tag} onClick={() => copy(tag, tag)}>
-              {tag}
+      <React.Fragment key={draft.id}>
+        <div className="result-block">
+          <div className="line">
+            <h3>
+              <Headline />
+              Title ideas
+            </h3>
+            <span className="badge">{source}</span>
+            <button className="open-preview" disabled={!!busy} onClick={preview}>
+              <Frame size={17} />
+              Preview
             </button>
-          ))}
+          </div>
+          <ol>
+            {titles.map((title, i) => (
+              <li key={i}>
+                <span className="num">0{i + 1}</span>
+                <span dir="auto">{title}</span>
+                {copyIcon(title, 'title ' + (i + 1))}
+              </li>
+            ))}
+          </ol>
         </div>
-      </div>
+        <div className="result-block">
+          <div className="between">
+            <h3>
+              <Lines />
+              Description
+            </h3>
+            {copyIcon(description, 'description')}
+          </div>
+          <p dir="auto">{description}</p>
+        </div>
+        <div className="result-block">
+          <div className="between">
+            <h3>
+              <Hash />
+              Hashtags
+            </h3>
+            {copyIcon(hashtags.join(' '), 'hashtags')}
+          </div>
+          <div className="tags">
+            {hashtags.map((tag) => (
+              <button key={tag} title={'Copy ' + tag} onClick={() => copy(tag, tag)}>
+                {tag}
+              </button>
+            ))}
+          </div>
+        </div>
+      </React.Fragment>
     </section>
   )
 }
@@ -352,7 +370,8 @@ function App() {
     } catch {
       const el = document.createElement('textarea')
       el.value = value
-      document.body.append(el)
+      const dialog = document.querySelector('dialog[open]')
+      ;(dialog || document.body).append(el)
       el.select()
       const ok = document.execCommand('copy')
       el.remove()
@@ -386,15 +405,22 @@ function App() {
       </header>
       <main className="wrap">
         <div className="hero">
-          <div className="art">
-            <img src="/studio.png" alt="" fetchPriority="high" />
+          <div className="art" aria-hidden="true" data-playing={!!busy}>
+            <div className="cover" data-type={input.type}>
+              <img className="song-art" src="/studio.png" alt="" fetchPriority="high" />
+              <img className="film-art" src="/film.png" alt="" fetchPriority="low" />
+              <i className="glint" />
+              <i className="glint" />
+              <i className="glint" />
+            </div>
           </div>
           <div className="hero-text">
             <h1>
               YouTube Idea <em>Generator</em>
             </h1>
             <p>
-              Turn a song or film topic into three YouTube titles, a description, and hashtags with AI.
+              Turn a song or film topic into three YouTube titles, a description, and hashtags with
+              AI.
             </p>
           </div>
         </div>
@@ -404,6 +430,10 @@ function App() {
             busy={busy}
             error={error}
             update={(patch) => {
+              if (patch.type && draft.source === 'Example') {
+                const example = patch.type === 'Film' ? filmSample : sample
+                setDraft(items.find((d) => d.id === example.id) || example)
+              }
               setInput({ ...input, ...patch })
               setError('')
             }}
@@ -415,6 +445,7 @@ function App() {
             draft={draft}
             busy={busy}
             copy={copy}
+            preview={() => setModal('preview')}
             edit={() => setModal('edit')}
             save={() => {
               toast(draft.saved ? 'Removed from Saved' : 'Added to Saved')
@@ -429,13 +460,14 @@ function App() {
           Developed by <strong>Creative Mindset</strong>
         </span>
       </footer>
+      {modal === 'preview' && <Preview draft={draft} close={close} copy={copy} />}
       {modal === 'help' && <Help close={close} />}
       {modal === 'edit' && (
         <Editor
           draft={draft}
           close={close}
           save={(d) => {
-            if (d.id === 'sample') {
+            if (d.source === 'Example') {
               const edited = { ...d, source: 'Edited', id: newId(), history: true, saved: false }
               setDraft(edited)
               store([edited, ...items])

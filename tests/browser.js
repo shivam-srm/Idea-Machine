@@ -31,6 +31,10 @@ try {
   const page = await browser.newPage({ permissions: ['clipboard-read', 'clipboard-write'] })
   page.setDefaultTimeout(5000)
   const errors = []
+  if (live)
+    page.on('response', (res) => {
+      if (res.url().endsWith('/api/generate')) console.log('Generation HTTP', res.status())
+    })
   page.on('pageerror', (e) => errors.push(e.message))
   await page.goto(url)
   const button = (name) => page.getByRole('button', { name, exact: true })
@@ -39,6 +43,20 @@ try {
   const clipboard = () => page.evaluate(() => navigator.clipboard.readText())
   await page.getByText('Example', { exact: true }).waitFor()
   await page.evaluate(() => document.fonts.ready)
+  const animation = (selector) =>
+    page
+      .locator(selector)
+      .first()
+      .evaluate((el) => getComputedStyle(el).animationName)
+  await page.emulateMedia({ reducedMotion: 'no-preference' })
+  assert.equal(await animation('.glint'), 'shimmer')
+  await page.emulateMedia({ reducedMotion: 'reduce' })
+  assert.equal(await animation('.glint'), 'none')
+  assert.equal(await animation('.hero-text'), 'none')
+  await page.emulateMedia({ reducedMotion: 'no-preference' })
+  await page.evaluate(() =>
+    Promise.all(['Anton', 'Inter'].map((name) => document.fonts.load('16px ' + name))),
+  )
   for (const face of ['Anton', 'Inter']) {
     assert.ok(
       await page.evaluate(
@@ -69,7 +87,23 @@ try {
   assert.equal(await clipboard(), fullText(sample))
   await click('Copy title 2')
   assert.equal(await clipboard(), sample.titles[1])
+  await click('Preview')
+  await page.getByRole('radio').nth(1).check()
+  assert.equal(await page.locator('.video-info strong').textContent(), sample.titles[1])
+  await page.locator('input[type=file]').setInputFiles('public/studio.png')
+  await page.waitForFunction(
+    () => document.querySelector('img[alt="Your thumbnail"]')?.naturalWidth > 0,
+  )
+  await click('Remove thumbnail')
+  await click('Copy selected kit')
+  assert.equal(
+    await clipboard(),
+    [sample.titles[1], sample.description, sample.hashtags.join(' ')].join('\n\n'),
+  )
   await click('Film')
+  assert.ok((await topic.inputValue()).includes('bus driver'))
+  await click('Clear topic')
+  assert.equal(await animation('.clapper'), 'clap')
   await click('Generate ideas')
   await page.getByRole('alert').waitFor()
   await click('Surprise me')
@@ -86,9 +120,18 @@ try {
   await page.setViewportSize({ width: 390, height: 844 })
   await click('Generate ideas')
   await page.locator('.progress').waitFor()
-  await page.getByText('Local AI', { exact: true }).waitFor({ timeout: 85000 })
+  await page.locator('.progress').waitFor({ state: 'hidden', timeout: 85000 })
+  assert.equal(
+    await page.locator('.badge').textContent(),
+    'Local AI',
+    await page
+      .getByRole('alert')
+      .allTextContents()
+      .then((list) => list.join(' ')),
+  )
   console.log('Generated titles', await page.locator('ol li').allTextContents())
   assert.equal(await page.locator('ol li').count(), 3)
+  assert.equal(await animation('.ideas ol li'), 'rise')
   await click('Save ideas')
   await click('Edit ideas')
   await page.getByLabel('Title 1', { exact: true }).fill('Future Mail | A Short Film')

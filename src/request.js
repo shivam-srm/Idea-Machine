@@ -1,18 +1,29 @@
 const messages = {
   start: 'Preparing your draft…',
   ideas: 'Generating your ideas…',
-  titles: 'Drafting three titles…',
+  titles: 'Exploring title ideas…',
   description: 'Writing the description…',
   hashtags: 'Choosing hashtags…',
 }
 
 export async function requestIdeas(input, signal, report) {
-  const response = await fetch('/api/generate', {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json', Accept: 'application/x-ndjson' },
-    body: JSON.stringify(input),
-    signal: AbortSignal.any([signal, AbortSignal.timeout(80000)]),
-  })
+  const deadline = AbortSignal.any([signal, AbortSignal.timeout(80000)])
+  let response
+  for (let attempt = 0; ; attempt++) {
+    response = await fetch('/api/generate', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Accept: 'application/x-ndjson' },
+      body: JSON.stringify(input),
+      signal: deadline,
+    })
+    if (response.status !== 429) break
+    const rejection = await response.json()
+    // A cancelled inference can still be releasing its context. Never retry a quota rejection.
+    if (rejection.code !== 'busy' || attempt >= 3) return rejection
+    report('Waiting for the generator…')
+    await new Promise((resolve) => setTimeout(resolve, 1100))
+    deadline.throwIfAborted()
+  }
   if (!response.ok || !response.headers.get('Content-Type')?.includes('ndjson'))
     return response.json()
   const reader = response.body.pipeThrough(new TextDecoderStream()).getReader()

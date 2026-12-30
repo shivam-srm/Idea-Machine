@@ -22,7 +22,7 @@ test('cleans output, deduplicates tags and enforces title and description limits
     hashtags: ['#Lo fi', '#LOFI', 'rain!', '#東京'],
     description: '**Hello** <Tokyo> world!',
   })
-  assert.deepEqual(cleaned.hashtags, ['#LOFI', '#rain', '#東京'])
+  assert.deepEqual(cleaned.hashtags, ['#Lofi', '#rain', '#東京'])
   assert.equal(cleaned.description, 'Hello Tokyo world!')
   for (const patch of [
     { titles: ['this', 'THIS', 'Other'] },

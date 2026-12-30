@@ -1,7 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react'
 import { Bookmark, Check, Slate, History, Notes, Bin, X } from './Icons'
 
-export function Modal({ title, close, children }) {
+export function Modal({ title, close, children, className }) {
   const ref = useRef()
   useEffect(() => {
     const dialog = ref.current
@@ -11,6 +11,7 @@ export function Modal({ title, close, children }) {
   return (
     <dialog
       ref={ref}
+      className={className}
       aria-labelledby="dialog-title"
       onCancel={close}
       onClick={(e) => {
@@ -168,7 +169,8 @@ export function Help({ close }) {
         <h3>3. Make it yours</h3>
         <p>
           Use the pencil to edit. Copy a single title, description or hashtag, or copy the whole
-          set. Bookmark drafts to keep them in Saved.
+          set. Choose Preview to try your thumbnail and copy a kit with just your preferred title.
+          Bookmark drafts to keep them in Saved.
         </p>
         <p>
           History keeps your latest 30 drafts in this browser. Removing a draft from History leaves
