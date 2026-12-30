@@ -4,10 +4,26 @@ import { generate, brief } from './generate.js'
 
 export function createApp(
   run = generate,
-  { maxActive = 1, production = process.env.NODE_ENV === 'production' } = {},
+  {
+    maxActive = 1,
+    production = process.env.NODE_ENV === 'production',
+    corsOrigin = process.env.CORS_ORIGIN,
+  } = {},
 ) {
   const app = express()
   app.disable('x-powered-by')
+  let allowedOrigin = ''
+  if (corsOrigin) {
+    const url = URL.parse(corsOrigin)
+    const loopback = ['localhost', '127.0.0.1', '[::1]'].includes(url?.hostname)
+    if (
+      !url ||
+      url.origin !== corsOrigin ||
+      (url.protocol !== 'https:' && !(loopback && url.protocol === 'http:'))
+    )
+      throw new Error('CORS_ORIGIN must be an HTTPS origin or localhost HTTP origin.')
+    allowedOrigin = url.origin
+  }
   app.use((req, res, next) => {
     res.set(
       'Content-Security-Policy',
@@ -15,6 +31,21 @@ export function createApp(
     )
     next()
   })
+  if (allowedOrigin) {
+    app.use('/api', (req, res, next) => {
+      const origin = req.get('Origin')
+      if (origin && origin !== allowedOrigin)
+        return res.status(403).json({ error: 'Origin not allowed.' })
+      if (origin) {
+        res.set('Access-Control-Allow-Origin', allowedOrigin)
+        res.set('Access-Control-Allow-Methods', 'GET, POST, OPTIONS')
+        res.set('Access-Control-Allow-Headers', 'Accept, Content-Type')
+        res.vary('Origin')
+      }
+      if (req.method === 'OPTIONS' && origin === allowedOrigin) return res.sendStatus(204)
+      next()
+    })
+  }
   app.get('/api/health', (_req, res) => res.json({ status: 'ok' }))
   if (production) {
     const hops = Number(process.env.TRUST_PROXY_HOPS || 0)

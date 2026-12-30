@@ -362,7 +362,7 @@ function App() {
     } catch (error) {
       if (!controller.signal.aborted)
         setError(
-          provider.mode !== 'server' && error instanceof Error
+          (provider.mode !== 'server' || provider.serverUrl) && error instanceof Error
             ? error.message
             : 'Generation interrupted. Check your connection and try again.',
         )

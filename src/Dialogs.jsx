@@ -184,6 +184,7 @@ export function Help({ close }) {
 
 export function ProviderSettings({ settings, apiKey, close, save }) {
   const [mode, setMode] = useState(settings.mode)
+  const [serverUrl, setServerUrl] = useState(settings.serverUrl || '')
   const [endpoint, setEndpoint] = useState(settings.endpoint)
   const [model, setModel] = useState(settings.model)
   const [key, setKey] = useState(apiKey)
@@ -202,9 +203,15 @@ export function ProviderSettings({ settings, apiKey, close, save }) {
 
   function submit(e) {
     e.preventDefault()
-    const problem = validateProviderSettings({ mode, endpoint, model })
+    const problem = validateProviderSettings({ mode, serverUrl, endpoint, model })
     if (problem) return setError(problem)
-    save({ mode, endpoint: endpoint.trim(), model: model.trim(), apiKey: mode === 'server' ? '' : key })
+    save({
+      mode,
+      serverUrl: serverUrl.trim(),
+      endpoint: endpoint.trim(),
+      model: model.trim(),
+      apiKey: mode === 'server' ? '' : key,
+    })
   }
 
   return (
@@ -218,6 +225,18 @@ export function ProviderSettings({ settings, apiKey, close, save }) {
             <option value="local">Local API</option>
           </select>
         </label>
+        {mode === 'server' && (
+          <label>
+            Backend URL (optional for same-origin hosting)
+            <input
+              type="url"
+              autoComplete="url"
+              value={serverUrl}
+              placeholder="https://your-node-server.example"
+              onChange={(e) => setServerUrl(e.target.value)}
+            />
+          </label>
+        )}
         {mode !== 'server' && (
           <>
             <label>
@@ -258,7 +277,7 @@ export function ProviderSettings({ settings, apiKey, close, save }) {
         )}
         <p className="provider-note">
           {mode === 'server'
-            ? 'Use the Node app server configured by its environment variables. GitHub Pages does not include a server.'
+            ? 'For GitHub Pages, enter your Node backend URL here. Configure its provider key on the server and allow this site in CORS_ORIGIN. GitHub Pages itself has no server.'
             : 'The browser sends your request and key directly to this endpoint. The key stays in memory only. The endpoint must allow browser CORS access. Local API example: Ollama at localhost:11434.'}
         </p>
         {error && <p role="alert">{error}</p>}

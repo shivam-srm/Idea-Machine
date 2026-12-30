@@ -2,6 +2,8 @@
 
 Use a Node.js 24 web service that can run Express. The browser calls the same origin at `/api/generate`. A static upload of `dist/` alone cannot run the API.
 
+To pair this service with the GitHub Pages frontend, set `CORS_ORIGIN` to the exact frontend origin (for this repository, `https://shivam-srm.github.io`), configure the provider credentials below on this Node service, and choose **App server** in the frontend API settings with this service's HTTPS origin. Never put the provider key in the browser settings for this setup.
+
 1. Run `npm ci --include=dev` and `npm run build` in the project root.
 2. Set `NODE_ENV=production` and choose one provider below. Put the values in your host’s **server environment settings**. For local testing copy `.env.example` to `.env`. Keep keys out of client-side variables, source control and chat.
 3. Start with `npm start`. The server listens on `PORT`, default 3000. Apply environment changes with a restart.

@@ -1,4 +1,5 @@
 import { requestBrowserIdeas } from './browser-api.js'
+import { validateProviderSettings } from './provider.js'
 
 const messages = {
   start: 'Preparing your draft…',
@@ -12,15 +13,26 @@ export async function requestIdeas(input, signal, report, provider, apiKey) {
   if (provider?.mode && provider.mode !== 'server')
     return requestBrowserIdeas(provider, apiKey, input, signal, report)
 
+  const backend = provider?.serverUrl?.trim()
+  const problem = validateProviderSettings(provider || { mode: 'server' })
+  if (problem) throw new Error(problem)
+  const endpoint = backend ? new URL('/api/generate', backend).href : '/api/generate'
   const deadline = AbortSignal.any([signal, AbortSignal.timeout(80000)])
   let response
   for (let attempt = 0; ; attempt++) {
-    response = await fetch('/api/generate', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json', Accept: 'application/x-ndjson' },
-      body: JSON.stringify(input),
-      signal: deadline,
-    })
+    try {
+      response = await fetch(endpoint, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Accept: 'application/x-ndjson' },
+        body: JSON.stringify(input),
+        signal: deadline,
+      })
+    } catch (error) {
+      if (signal.aborted) throw error
+      if (backend)
+        throw new Error('Cannot reach the Node backend. Check its URL and CORS_ORIGIN setting.')
+      throw error
+    }
     if (response.status !== 429) break
     const rejection = await response.json()
     // A cancelled inference can still be releasing its context. Never retry a quota rejection.

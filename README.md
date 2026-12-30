@@ -62,6 +62,8 @@ Open [localhost:3000](http://localhost:3000). The model setup downloads [Qwen2.5
 
 Open **API** in the navigation to select the app server, a custom hosted API, or a local API. Custom and local options use an OpenAI-compatible Chat Completions endpoint. Requests go directly from the browser, so the endpoint must allow CORS. The key stays in page memory only and is not saved; use this only on a trusted device. For Ollama, enable its browser origins and use `http://localhost:11434/v1/chat/completions` with the model installed locally.
 
+If a hosted provider blocks browser CORS, choose **App server** instead, host the Node app separately, configure the provider key in the server environment, and enter that server's URL. See [DEPLOYMENT.md](DEPLOYMENT.md) for the `CORS_ORIGIN` setting.
+
 | Provider | Server configuration |
 | --- | --- |
 | OpenAI | Set `OPENAI_API_KEY`. The default model is `gpt-4o-mini`. |

@@ -1,23 +1,25 @@
-export const providerStorageKey = "idea-machine-provider-v1";
+export const providerStorageKey = 'idea-machine-provider-v1'
 
 export const defaultProvider = {
-  mode: "server",
-  endpoint: "",
-  model: "",
-};
+  mode: 'server',
+  serverUrl: '',
+  endpoint: '',
+  model: '',
+}
 
 export function readProviderSettings(storage = globalThis.localStorage) {
   try {
-    const saved = JSON.parse(storage?.getItem(providerStorageKey));
-    if (!saved || !["server", "custom", "local"].includes(saved.mode))
-      return defaultProvider;
+    const saved = JSON.parse(storage?.getItem(providerStorageKey))
+    if (!saved || !['server', 'custom', 'local'].includes(saved.mode))
+      return defaultProvider
     return {
       mode: saved.mode,
-      endpoint: typeof saved.endpoint === "string" ? saved.endpoint : "",
-      model: typeof saved.model === "string" ? saved.model : "",
-    };
+      serverUrl: typeof saved.serverUrl === 'string' ? saved.serverUrl : '',
+      endpoint: typeof saved.endpoint === 'string' ? saved.endpoint : '',
+      model: typeof saved.model === 'string' ? saved.model : '',
+    }
   } catch {
-    return defaultProvider;
+    return defaultProvider
   }
 }
 
@@ -30,37 +32,63 @@ export function saveProviderSettings(
       providerStorageKey,
       JSON.stringify({
         mode: settings.mode,
+        serverUrl: settings.serverUrl,
         endpoint: settings.endpoint,
         model: settings.model,
       }),
-    );
-    return !!storage;
+    )
+    return !!storage
   } catch {
-    return false;
+    return false
   }
 }
 
-export function validateProviderSettings({ mode, endpoint, model }) {
-  if (!["server", "custom", "local"].includes(mode))
-    return "Choose a generation provider.";
-  if (mode === "server") return "";
-  if (!model.trim()) return "Enter the model name.";
+export function validateProviderSettings({
+  mode,
+  serverUrl = '',
+  endpoint,
+  model,
+}) {
+  if (!['server', 'custom', 'local'].includes(mode))
+    return 'Choose a generation provider.'
+  if (mode === 'server') {
+    if (!serverUrl.trim()) return ''
+    let url
+    try {
+      url = new URL(serverUrl)
+    } catch {
+      return 'Enter a complete backend URL.'
+    }
+    if (
+      url.username ||
+      url.password ||
+      url.pathname !== '/' ||
+      url.search ||
+      url.hash
+    )
+      return 'Use only the backend origin, without credentials or a path.'
+    const loopback = ['localhost', '127.0.0.1', '[::1]'].includes(url.hostname)
+    if (url.protocol !== 'https:' && !(loopback && url.protocol === 'http:'))
+      return 'The backend must use HTTPS, except for localhost development.'
+    return ''
+  }
+  if (!model.trim()) return 'Enter the model name.'
 
-  let url;
+  let url
   try {
-    url = new URL(endpoint);
+    url = new URL(endpoint)
   } catch {
-    return "Enter a complete API URL.";
+    return 'Enter a complete API URL.'
   }
   if (url.username || url.password || url.search || url.hash)
-    return "Keep credentials and query parameters out of the API URL.";
-  if (mode === "custom" && url.protocol !== "https:")
-    return "Custom API endpoints must use HTTPS.";
-  const loopback = ["localhost", "127.0.0.1", "[::1]"].includes(url.hostname);
+    return 'Keep credentials and query parameters out of the API URL.'
+  if (mode === 'custom' && url.protocol !== 'https:')
+    return 'Custom API endpoints must use HTTPS.'
+  const loopback = ['localhost', '127.0.0.1', '[::1]'].includes(url.hostname)
   if (
-    mode === "local" &&
-    (!loopback || !["http:", "https:"].includes(url.protocol))
+    mode === 'local' &&
+    (!loopback || !['http:', 'https:'].includes(url.protocol))
   )
-    return "Local APIs must use localhost, 127.0.0.1 or ::1.";
-  return "";
+    return 'Local APIs must use localhost, 127.0.0.1 or ::1.'
+  return ''
 }

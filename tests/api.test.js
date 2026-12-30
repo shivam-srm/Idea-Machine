@@ -85,6 +85,33 @@ test('API rejects invalid input before calling model and streams progress on req
   )
 })
 
+test('configured Pages origin can call the API and other origins are denied', async (t) => {
+  const server = createApp(
+    async () => output,
+    { production: false, corsOrigin: 'https://shivam-srm.github.io' },
+  ).listen(0, '127.0.0.1')
+  await once(server, 'listening')
+  t.after(() => server.close())
+  const url = 'http://127.0.0.1:' + server.address().port
+  const preflight = await fetch(url + '/api/generate', {
+    method: 'OPTIONS',
+    headers: {
+      Origin: 'https://shivam-srm.github.io',
+      'Access-Control-Request-Method': 'POST',
+      'Access-Control-Request-Headers': 'accept,content-type',
+    },
+  })
+  assert.equal(preflight.status, 204)
+  assert.equal(
+    preflight.headers.get('Access-Control-Allow-Origin'),
+    'https://shivam-srm.github.io',
+  )
+  const denied = await fetch(url + '/api/health', {
+    headers: { Origin: 'https://other.example' },
+  })
+  assert.equal(denied.status, 403)
+})
+
 test('single-flight generation, error privacy and recovery', async (t) => {
   const started = Promise.withResolvers(),
     finish = Promise.withResolvers()
