@@ -566,7 +566,7 @@ function App() {
       <footer className="wrap">
         <Wave size={17} />{' '}
         <span>
-          Developed by <strong>Creative Mindset</strong>
+          Developed by <strong>Shivam</strong>
         </span>
       </footer>
       {modal === 'preview' && (

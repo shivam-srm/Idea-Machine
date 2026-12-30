@@ -65,7 +65,7 @@ export function Preview({ draft, initialIndex = 0, close, copy }) {
                   <strong ref={headline} key={index} dir="auto">
                     {title}
                   </strong>
-                  <small>Creative Mindset</small>
+                  <small>Shivam</small>
                 </div>
               </div>
             </div>
