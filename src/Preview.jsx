@@ -1,14 +1,16 @@
 import React, { useState, useRef, useEffect } from 'react'
 import { Modal } from './Dialogs'
+import { useClipping } from './useClipping'
 import { Check, Copy, Picture, X } from './Icons'
 import './preview.css'
 
-export function Preview({ draft, close, copy }) {
-  const [index, setIndex] = useState(0)
+export function Preview({ draft, initialIndex = 0, close, copy }) {
+  const [index, setIndex] = useState(initialIndex)
   const [image, setImage] = useState('')
   const [error, setError] = useState('')
   const file = useRef()
   const title = draft.titles[index]
+  const [headline, clipped] = useClipping(title)
   useEffect(
     () => () => {
       if (image) URL.revokeObjectURL(image)
@@ -49,15 +51,18 @@ export function Preview({ draft, close, copy }) {
                 ) : (
                   <img
                     className="placeholder"
-                    src={draft.input.type === 'Song' ? '/studio.png' : '/film.png'}
+                    src={
+                      import.meta.env.BASE_URL +
+                      (draft.input.type === 'Song' ? 'studio.png' : 'film.png')
+                    }
                     alt="Example thumbnail"
                   />
                 )}
               </div>
               <div className="video-info">
-                <img src="/mark.svg" alt="" />
+                <img src={`${import.meta.env.BASE_URL}mark.svg`} width="34" height="34" alt="" />
                 <div>
-                  <strong key={index} dir="auto">
+                  <strong ref={headline} key={index} dir="auto">
                     {title}
                   </strong>
                   <small>Creative Mindset</small>
@@ -95,7 +100,11 @@ export function Preview({ draft, close, copy }) {
         </div>
         <div className="options">
           <h3>Which title would you tap?</h3>
-          <p>Compare how each title fits in a mobile feed.</p>
+          <p className="fit-note" role="status" data-clipped={clipped}>
+            {clipped
+              ? 'The ending is cut off in this preview.'
+              : 'The full title fits in this preview.'}
+          </p>
           <fieldset>
             <legend>Choose a title</legend>
             {draft.titles.map((item, i) => (
@@ -114,20 +123,22 @@ export function Preview({ draft, close, copy }) {
               </label>
             ))}
           </fieldset>
-          <button
-            className="primary"
-            onClick={async () => {
-              await copy(
-                [title, draft.description, draft.hashtags.join(' ')].join('\n\n'),
-                'upload kit',
-              )
-              close()
-            }}
-          >
-            <Copy size={18} />
-            Copy selected kit
-          </button>
-          <small>One title, the description, and hashtags</small>
+          <div className="copy-selection">
+            <button
+              className="primary"
+              onClick={async () => {
+                await copy(
+                  [title, draft.description, draft.hashtags.join(' ')].join('\n\n'),
+                  'upload kit',
+                )
+                close()
+              }}
+            >
+              <Copy size={18} />
+              Copy selected kit
+            </button>
+            <small>One full title, the description, and hashtags</small>
+          </div>
         </div>
       </div>
     </Modal>

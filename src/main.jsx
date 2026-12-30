@@ -18,19 +18,22 @@ import {
   Faders,
   Tape,
   Headline,
-  Record,
+  Sparkles,
+  StudioMark,
   X,
 } from './Icons'
 import { Preview } from './Preview'
+import { useClipping } from './useClipping'
 import { requestIdeas } from './request'
-import { Editor, Help, Library, ProviderSettings } from './Dialogs'
+import { Editor, Help, Library, Modal, ProviderSettings } from './Dialogs'
 import { sample, filmSample, suggestions, readLibrary, storageKey, fullText } from './content'
-import { formats, tones, limit } from '../shared'
+import { formats, tones, limit, nvidiaQwen } from '../shared'
 import { readProviderSettings, saveProviderSettings } from './provider'
 import './styles.css'
 import './motion.css'
 
 const newId = () => crypto.randomUUID?.() ?? crypto.getRandomValues(new Uint32Array(4)).join('-')
+const shortcut = navigator.platform.startsWith('Mac') ? '⌘' : 'Ctrl'
 
 function Select({ label, options, icon: Icon, value, change }) {
   return (
@@ -38,7 +41,12 @@ function Select({ label, options, icon: Icon, value, change }) {
       {label}
       <span className="select">
         <Icon size={18} />
-        <select aria-label={label} value={value} onChange={(e) => change(e.target.value)}>
+        <select
+          aria-label={label}
+          name={label}
+          value={value}
+          onChange={(e) => change(e.target.value)}
+        >
           {options.map((option) => (
             <option key={option}>{option}</option>
           ))}
@@ -49,19 +57,10 @@ function Select({ label, options, icon: Icon, value, change }) {
   )
 }
 
-function Brief({ input, update, submit, busy, error, cancel }) {
+function Brief({ input, update, choose, submit, busy, error, cancel, settings }) {
   const { type, topic, tone, format } = input
   const field = useRef()
-  const previous = useRef({})
-  function choose(next) {
-    if (type === next) return
-    previous.current[type] = topic
-    update({
-      type: next,
-      topic: previous.current[next] ?? (next === 'Film' ? filmSample : sample).input.topic,
-      format: 'Auto',
-    })
-  }
+  const topicError = !!error && !/[\p{L}\p{N}]/u.test(topic)
   function surprise() {
     const choices = suggestions[type].filter((s) => s !== topic)
     update({ topic: choices[Math.floor(Math.random() * choices.length)] })
@@ -77,7 +76,7 @@ function Brief({ input, update, submit, busy, error, cancel }) {
       <fieldset disabled={!!busy}>
         <div className="field">
           <span id="type-label">Content type</span>
-          <div className="types" role="group" aria-labelledby="type-label">
+          <div className="types" role="group" aria-labelledby="type-label" data-type={type}>
             {['Song', 'Film'].map((t) => (
               <button type="button" key={t} aria-pressed={type === t} onClick={() => choose(t)}>
                 {t === 'Song' ? <Notes /> : <Slate />}
@@ -97,6 +96,10 @@ function Brief({ input, update, submit, busy, error, cancel }) {
           <div className="topic">
             <textarea
               id="topic"
+              name="topic"
+              aria-invalid={topicError}
+              aria-describedby={topicError ? 'brief-error' : undefined}
+              aria-keyshortcuts="Control+Enter Meta+Enter"
               ref={field}
               value={topic}
               maxLength={limit}
@@ -149,7 +152,16 @@ function Brief({ input, update, submit, busy, error, cancel }) {
           change={(format) => update({ format })}
         />
       </fieldset>
-      {error && <p role="alert">{error}</p>}
+      {error && (
+        <div role="alert" id="brief-error">
+          {error}
+          {!topicError && (
+            <button type="button" onClick={settings}>
+              Open API settings
+            </button>
+          )}
+        </div>
+      )}
       {busy ? (
         <button key="cancel" type="button" className="primary cancel" onClick={cancel}>
           <X size={18} />
@@ -157,15 +169,39 @@ function Brief({ input, update, submit, busy, error, cancel }) {
         </button>
       ) : (
         <button key="submit" className="primary" type="submit">
-          <Record size={20} />
+          <Sparkles size={20} />
           Generate ideas
+          <kbd aria-hidden="true">{shortcut} ↵</kbd>
         </button>
       )}
     </form>
   )
 }
 
-function Ideas({ draft, copy, busy, save, edit, section, preview }) {
+function Description({ text }) {
+  const [expanded, setExpanded] = useState(false)
+  const [paragraph, clipped] = useClipping(text)
+  return (
+    <>
+      <p ref={paragraph} dir="auto" id="description" className={expanded ? '' : 'excerpt'}>
+        {text}
+      </p>
+      {(clipped || expanded) && (
+        <button
+          aria-controls="description"
+          aria-expanded={expanded}
+          className="read-more"
+          onClick={() => setExpanded(!expanded)}
+        >
+          {expanded ? 'Show less' : 'Read full description'}
+          <ChevronDown size={16} />
+        </button>
+      )}
+    </>
+  )
+}
+
+function Ideas({ draft, copy, busy, save, edit, section, preview, notice }) {
   const { titles, description, hashtags, saved, source } = draft
   function copyIcon(value, label) {
     return (
@@ -175,7 +211,7 @@ function Ideas({ draft, copy, busy, save, edit, section, preview }) {
         aria-label={'Copy ' + label}
         onClick={() => copy(value, label)}
       >
-        <Copy />
+        {notice === 'Copied ' + label ? <Check className="copied" /> : <Copy />}
       </button>
     )
   }
@@ -213,7 +249,7 @@ function Ideas({ draft, copy, busy, save, edit, section, preview }) {
             <Bookmark fill={saved ? 'currentColor' : 'none'} />
           </button>
           <button className="copy-all" onClick={() => copy(fullText(draft), 'all ideas')}>
-            <Copy size={15} />
+            {notice === 'Copied all ideas' ? <Check size={15} /> : <Copy size={15} />}
             Copy all
           </button>
         </div>
@@ -238,7 +274,7 @@ function Ideas({ draft, copy, busy, save, edit, section, preview }) {
               Title ideas
             </h3>
             <span className="badge">{source}</span>
-            <button className="open-preview" disabled={!!busy} onClick={preview}>
+            <button className="open-preview" disabled={!!busy} onClick={() => preview(0)}>
               <Frame size={17} />
               Preview
             </button>
@@ -246,8 +282,19 @@ function Ideas({ draft, copy, busy, save, edit, section, preview }) {
           <ol>
             {titles.map((title, i) => (
               <li key={i}>
-                <span className="num">0{i + 1}</span>
-                <span dir="auto">{title}</span>
+                <button
+                  className="title-preview"
+                  disabled={!!busy}
+                  aria-label={'Preview title ' + (i + 1) + ': ' + title}
+                  title="Preview this title on YouTube"
+                  onClick={() => preview(i)}
+                >
+                  <span className="num" aria-hidden="true">
+                    <span>0{i + 1}</span>
+                    <Frame size={19} />
+                  </span>
+                  <span dir="auto">{title}</span>
+                </button>
                 {copyIcon(title, 'title ' + (i + 1))}
               </li>
             ))}
@@ -261,7 +308,7 @@ function Ideas({ draft, copy, busy, save, edit, section, preview }) {
             </h3>
             {copyIcon(description, 'description')}
           </div>
-          <p dir="auto">{description}</p>
+          <Description key={description} text={description} />
         </div>
         <div className="result-block">
           <div className="between">
@@ -289,9 +336,13 @@ function App() {
   const library = useRef(items)
   const [input, setInput] = useState(sample.input)
   const [draft, setDraft] = useState(items.find((d) => d.id === 'sample') || sample)
-  const [modal, setModal] = useState('')
+  const sessions = useRef({})
+  const [modal, setModal] = useState(() =>
+    ['#custom-api', '#nvidia'].includes(location.hash) ? location.hash.slice(1) : '',
+  )
   const [provider, setProvider] = useState(readProviderSettings)
   const [apiKey, setApiKey] = useState('')
+  const [previewIndex, setPreviewIndex] = useState(0)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
   const [notice, setNotice] = useState('')
@@ -318,14 +369,29 @@ function App() {
   }
   function modify(d) {
     if (d.id === draft.id) setDraft(d)
+    const session = sessions.current[d.input.type]
+    if (session?.draft.id === d.id) session.draft = d
     store(
       items.some((i) => i.id === d.id) ? items.map((i) => (i.id === d.id ? d : i)) : [d, ...items],
     )
   }
+  function choose(type) {
+    if (type === input.type) return
+    sessions.current[input.type] = { input, draft }
+    const example = type === 'Film' ? filmSample : sample
+    const previous = sessions.current[type]
+    setInput(previous?.input ?? example.input)
+    setDraft(previous?.draft ?? items.find((d) => d.id === example.id) ?? example)
+    setError('')
+    setNotice('')
+  }
   function close() {
+    if (modal === 'custom-api' || modal === 'nvidia')
+      history.replaceState(null, '', location.pathname + location.search)
     setModal('')
   }
   function show(d) {
+    if (input.type !== d.input.type) sessions.current[input.type] = { input, draft }
     setDraft(d)
     setInput(d.input)
     setError('')
@@ -350,15 +416,19 @@ function App() {
     setBusy('Preparing your draft…')
     try {
       const data = await requestIdeas(input, controller.signal, setBusy, provider, apiKey)
+      if (controller.signal.aborted) return
+      if (data.needsProvider) {
+        setModal('connect')
+        return
+      }
       if (data.error) {
         setError(data.error)
         return
       }
-      if (controller.signal.aborted) return
       const d = { ...data, input, id: newId(), history: true }
       show(d)
-      store([d, ...library.current])
       toast('New ideas ready')
+      store([d, ...library.current])
     } catch (error) {
       if (!controller.signal.aborted)
         setError(
@@ -387,27 +457,35 @@ function App() {
     toast('Copied ' + label)
   }
   return (
-    <>
+    <div className="studio" data-mode={input.type}>
+      <a className="skip" href="#topic">
+        Skip to creative brief
+      </a>
       <header>
         <nav className="wrap between">
-          <div className="brand">
-            <img src={`${import.meta.env.BASE_URL}mark.svg`} alt="" />
+          <div className="brand" translate="no">
+            <StudioMark key={input.type} playing={!!busy} />
             Idea Machine
           </div>
           <div className="nav-links">
-            <button aria-label="History" onClick={() => setModal('History')}>
+            <button aria-label="History" title="History" onClick={() => setModal('History')}>
               <History />
               <span>History</span>
             </button>
-            <button aria-label="Saved" onClick={() => setModal('Saved')}>
+            <button aria-label="Saved" title="Saved" onClick={() => setModal('Saved')}>
               <Bookmark />
               <span>Saved</span>
             </button>
-            <button aria-label="API settings" onClick={() => setModal('settings')}>
-              <Faders />
-              <span>API</span>
-            </button>
             <span className="divider" />
+            <button
+              className="api-button"
+              aria-label="API settings"
+              title="API settings"
+              onClick={() => setModal('settings')}
+            >
+              <Faders />
+              <span>API settings</span>
+            </button>
             <button aria-label="How it works" title="How it works" onClick={() => setModal('help')}>
               <HelpMark />
             </button>
@@ -421,12 +499,16 @@ function App() {
               <img
                 className="song-art"
                 src={`${import.meta.env.BASE_URL}studio.png`}
+                width="2172"
+                height="724"
                 alt=""
                 fetchPriority="high"
               />
               <img
                 className="film-art"
                 src={`${import.meta.env.BASE_URL}film.png`}
+                width="2172"
+                height="724"
                 alt=""
                 fetchPriority="low"
               />
@@ -440,8 +522,8 @@ function App() {
               YouTube Idea <em>Generator</em>
             </h1>
             <p>
-              Turn a song or film topic into three YouTube titles, a description, and hashtags with
-              AI.
+              Turn a song or film idea into three titles, a description, and hashtags for your next
+              upload.
             </p>
           </div>
         </div>
@@ -450,11 +532,13 @@ function App() {
             input={input}
             busy={busy}
             error={error}
+            choose={choose}
+            settings={() =>
+              setModal(
+                provider.mode === 'server' && !provider.serverUrl ? 'custom-api' : 'settings',
+              )
+            }
             update={(patch) => {
-              if (patch.type && draft.source === 'Example') {
-                const example = patch.type === 'Film' ? filmSample : sample
-                setDraft(items.find((d) => d.id === example.id) || example)
-              }
               setInput({ ...input, ...patch })
               setError('')
             }}
@@ -466,7 +550,11 @@ function App() {
             draft={draft}
             busy={busy}
             copy={copy}
-            preview={() => setModal('preview')}
+            notice={notice}
+            preview={(index) => {
+              setPreviewIndex(index)
+              setModal('preview')
+            }}
             edit={() => setModal('edit')}
             save={() => {
               toast(draft.saved ? 'Removed from Saved' : 'Added to Saved')
@@ -481,20 +569,51 @@ function App() {
           Developed by <strong>Creative Mindset</strong>
         </span>
       </footer>
-      {modal === 'preview' && <Preview draft={draft} close={close} copy={copy} />}
+      {modal === 'preview' && (
+        <Preview draft={draft} initialIndex={previewIndex} close={close} copy={copy} />
+      )}
+      {modal === 'connect' && (
+        <Modal title="Connect an AI provider" close={close} className="connect">
+          <p>
+            Choose a provider to generate ideas from your brief. Your topic and settings will stay
+            here while you connect.
+          </p>
+          <button className="primary" onClick={() => setModal('custom-api')}>
+            <Faders size={18} /> Open API settings
+          </button>
+          <button
+            className="try-preview"
+            onClick={() => {
+              setPreviewIndex(0)
+              setModal('preview')
+            }}
+          >
+            <Frame size={18} />
+            {draft.source === 'Example'
+              ? 'Preview the example without a key'
+              : 'Preview current draft'}
+          </button>
+        </Modal>
+      )}
       {modal === 'help' && <Help close={close} />}
-      {modal === 'settings' && (
+      {['settings', 'custom-api', 'nvidia'].includes(modal) && (
         <ProviderSettings
-          settings={provider}
-          apiKey={apiKey}
+          settings={
+            modal === 'nvidia'
+              ? { ...nvidiaQwen, mode: 'custom', serverUrl: provider.serverUrl }
+              : provider
+          }
+          initialMode={modal === 'settings' ? provider.mode : 'custom'}
+          apiKey={modal === 'nvidia' ? '' : apiKey}
           close={close}
           save={(next) => {
             const { apiKey: key, ...settings } = next
             setProvider(settings)
             setApiKey(key)
+            setError('')
             close()
             if (!saveProviderSettings(settings))
-              toast('Settings will be remembered only until this tab closes.')
+              toast('Storage unavailable. Settings last until reload.')
             else toast('API settings saved')
           }}
         />
@@ -523,6 +642,7 @@ function App() {
             show(d)
           }}
           remove={(d) => modify({ ...d, [modal === 'Saved' ? 'saved' : 'history']: false })}
+          restore={modify}
         />
       )}
       <div role="status" className={'notice' + (notice ? ' visible' : '')}>
@@ -533,7 +653,7 @@ function App() {
           </>
         )}
       </div>
-    </>
+    </div>
   )
 }
 createRoot(document.getElementById('root')).render(<App />)

@@ -1,5 +1,37 @@
 import React from 'react'
 
+export function StudioMark({ playing }) {
+  return (
+    <svg
+      className="studio-mark"
+      data-playing={playing}
+      width="40"
+      height="40"
+      viewBox="0 0 40 40"
+      fill="currentColor"
+      aria-hidden="true"
+    >
+      <rect width="40" height="40" rx="12" />
+      <g fill="#10120d">
+        {[10, 20, 28, 16, 9].map((height, index) => (
+          <g key={index} className="level">
+            <rect
+              x={6 + index * 6}
+              y={20 - height / 2 + (index > 2 ? 3 : 0)}
+              width="4"
+              height={height}
+              rx="2"
+            />
+          </g>
+        ))}
+        <g className="spark">
+          <path d="M30 5c.7 3.7 1.7 4.8 5.5 5.5-3.8.7-4.8 1.8-5.5 5.5-.7-3.7-1.7-4.8-5.5-5.5C28.3 9.8 29.3 8.7 30 5Z" />
+        </g>
+      </g>
+    </svg>
+  )
+}
+
 // All glyphs use one 24-unit grid. Solid accents stay legible on small controls.
 const glyph = (drawing) =>
   function Icon({ size = 24, fill = 'none', ...props }) {
@@ -71,6 +103,9 @@ export const Slate = glyph(
   </>,
 )
 export const Wave = glyph(<path d="M2 11v3m4-7v10m4-14v18m4-12v6m4-10v14m4-9v4" />)
+export const Sparkles = glyph(
+  <path d="M10 3c1.2 6.7 2.8 8.3 9.5 9.5-6.7 1.2-8.3 2.8-9.5 9.5-1.2-6.7-2.8-8.3-9.5-9.5C7.2 11.3 8.8 9.7 10 3ZM19 1v6m-3-3h6M20 18v4m-2-2h4" />,
+)
 export const Frame = glyph(
   <>
     <rect x="2" y="4.6" width="20" height="14.8" rx="2.6" />

@@ -1,6 +1,10 @@
 # Deploy Idea Machine
 
-Use a Node.js 24 web service that can run Express. The browser calls the same origin at `/api/generate`. A static upload of `dist/` alone cannot run the API.
+For **Custom API** or **Local API** in the browser, you can serve the built `dist/` directory on a static host. Append `#custom-api` to the site URL to open the custom provider form. Each visitor supplies their own settings. The provider must allow browser requests from the site.
+
+On [localhost](http://localhost:3000/#custom-api), **Custom API** uses the Node app’s `/api/generate/custom` route. The route requires a same-origin loopback connection, validates the brief and provider settings, and forwards only the key supplied for that request. It accepts public HTTPS destinations and rejects private network addresses, embedded credentials, query parameters, fragments and redirects. For services on your computer, select **Local API**.
+
+For **App server**, use a Node.js 24 web service that can run Express. The browser calls the same origin at `/api/generate` unless you specify a backend URL. A static upload of `dist/` alone cannot run the API.
 
 To pair this service with the GitHub Pages frontend, set `CORS_ORIGIN` to the exact frontend origin (for this repository, `https://shivam-srm.github.io`), configure the provider credentials below on this Node service, and choose **App server** in the frontend API settings with this service's HTTPS origin. Never put the provider key in the browser settings for this setup.
 
@@ -21,7 +25,9 @@ AI_MODEL=your-model-id
 AI_API_KEY=your-server-secret
 ```
 
-The provider must accept Chat Completions with `messages`, `model`, `max_tokens` and JSON object mode, and return a JSON string in `choices[0].message.content`. The app supplies the writing examples and title angles.
+The app supplies writing examples and title angles. Chat Completions providers typically return a JSON string in `choices[0].message.content`. If a 400 or 422 response identifies an unsupported optional chat parameter, the app retries once with only the model and messages.
+
+Other values for `AI_API_FORMAT` are `auto`, `responses`, `anthropic`, `gemini` and `direct`. The [format table](README.md#run-locally) shows example endpoints. Set `AI_API_AUTH` to `bearer`, `x-api-key`, `api-key` or `x-goog-api-key` to override the default header. For NVIDIA Qwen4, use `AI_API_URL=https://integrate.api.nvidia.com/v1/chat/completions` and `AI_MODEL=qwen/qwen4-35b-a3b`.
 
 ## Option B • Your own REST API
 
@@ -49,11 +55,11 @@ Return a successful JSON response like this one.
 
 Supply 3–10 titles. The app filters invalid titles and duplicates, ranks extra candidates, and returns three. Three valid options keep their original order. Titles must be 2–100 characters each. Supply a description of 12–4,200 characters and 3–5 relevant hashtags. The server discards duplicate tags and broad engagement bait. See [shared.js](shared.js) for tone and format choices.
 
-For both custom modes the key, if set, is sent as `Authorization: Bearer …`. Remote endpoints require HTTPS. HTTP is accepted only for loopback development. Redirects are rejected. Use credentials dedicated to that endpoint. A configured custom API takes precedence over the built-in providers. The server never forwards `OPENAI_API_KEY` to a custom API.
+Remote endpoints require HTTPS. HTTP is accepted only for loopback development. Redirects are rejected. Use credentials dedicated to that endpoint. A configured custom API takes precedence over the built-in providers. The server never forwards `OPENAI_API_KEY` to a custom API.
 
 ## Built-in providers and fallback
 
-Without custom variables, `OPENAI_API_KEY` enables built-in OpenAI Chat Completions with a strict schema. Set `OPENAI_MODEL` to override `gpt-4o-mini`. For a hosted-only deployment, skip `npm run setup:model`. Hosted requests have a 30-second timeout. Installing the local model enables fallback for a failed or invalid hosted response within the overall 75-second server limit. Without any hosted provider the local model is required.
+Without custom variables, `OPENAI_API_KEY` enables built-in OpenAI Chat Completions with a strict schema. Set `OPENAI_MODEL` to override `gpt-4o-mini`. For a hosted-only deployment, skip `npm run setup:model`. Hosted requests have a 30-second timeout, extended to 65 seconds for NVIDIA Qwen4-35B-A3B. Installing the local model enables fallback for a failed or invalid hosted response within the overall 75-second server limit. With no server provider or local model, Express still serves the app and health check. Generation through `/api/generate` returns HTTP 503 with setup guidance.
 
 ## Smoke test and access controls
 

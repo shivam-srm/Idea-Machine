@@ -85,6 +85,15 @@ test('API rejects invalid input before calling model and streams progress on req
   )
 })
 
+test('browser-only mode gives setup guidance without attempting inference', async (t) => {
+  const post = await serve(t, null)
+  const response = await post(good, 'application/x-ndjson')
+  assert.equal(response.status, 503)
+  const guidance = await response.json()
+  assert.equal(guidance.code, 'no_provider')
+  assert.match(guidance.error, /API settings.*Custom API/)
+})
+
 test('configured Pages origin can call the API and other origins are denied', async (t) => {
   const server = createApp(
     async () => output,
@@ -106,6 +115,12 @@ test('configured Pages origin can call the API and other origins are denied', as
     preflight.headers.get('Access-Control-Allow-Origin'),
     'https://shivam-srm.github.io',
   )
+  const sameOrigin = await fetch(url + '/api/generate', {
+    method: 'POST',
+    headers: { Origin: url, 'Content-Type': 'application/json' },
+    body: JSON.stringify(good),
+  })
+  assert.equal(sameOrigin.status, 200)
   const denied = await fetch(url + '/api/health', {
     headers: { Origin: 'https://other.example' },
   })

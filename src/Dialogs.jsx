@@ -1,10 +1,17 @@
-import React, { useEffect, useRef, useState } from 'react'
+import React, { useLayoutEffect, useRef, useState } from 'react'
 import { Bookmark, Check, Slate, History, Notes, Bin, X } from './Icons'
-import { validateProviderSettings } from './provider'
+import { isLocalApp, normalizeCustomProvider, validateProviderSettings } from './provider'
+import { isNvidiaQwen, nvidiaQwen } from '../shared'
+import { apiEndpoint, apiFormats, authTypes, detectFormat, needsModel } from '../api'
+
+const openRouterFree = {
+  endpoint: 'https://openrouter.ai/api/v1/chat/completions',
+  model: 'openrouter/free',
+}
 
 export function Modal({ title, close, children, className }) {
   const ref = useRef()
-  useEffect(() => {
+  useLayoutEffect(() => {
     const dialog = ref.current
     dialog.showModal()
     return () => dialog.close()
@@ -32,8 +39,9 @@ export function Modal({ title, close, children, className }) {
   )
 }
 
-export function Library({ title, items, open, remove, close }) {
+export function Library({ title, items, open, remove, restore, close }) {
   const saved = title === 'Saved'
+  const [removed, setRemoved] = useState(null)
   const rows = items.filter((d) => (saved ? d.saved : d.history))
   const Empty = saved ? Bookmark : History
   return (
@@ -68,7 +76,10 @@ export function Library({ title, items, open, remove, close }) {
                   <button
                     className="icon"
                     aria-label={saved ? 'Remove bookmark' : 'Remove from history'}
-                    onClick={() => remove(d)}
+                    onClick={() => {
+                      setRemoved(d)
+                      remove(d)
+                    }}
                   >
                     {saved ? <Bookmark fill="currentColor" /> : <Bin />}
                   </button>
@@ -77,6 +88,19 @@ export function Library({ title, items, open, remove, close }) {
             })}
           </ul>
         </>
+      )}
+      {removed && (
+        <div className="between undo" role="status">
+          Removed from {title}
+          <button
+            onClick={() => {
+              restore(removed)
+              setRemoved(null)
+            }}
+          >
+            Undo
+          </button>
+        </div>
       )}
     </Modal>
   )
@@ -118,6 +142,8 @@ export function Editor({ draft, save, close }) {
             Title {i + 1}
             <input
               required
+              name={'title-' + i}
+              autoComplete="off"
               maxLength={100}
               value={title}
               onChange={(e) => setTitles(titles.map((s, j) => (i === j ? e.target.value : s)))}
@@ -128,6 +154,7 @@ export function Editor({ draft, save, close }) {
           Description
           <textarea
             required
+            name="description"
             rows={5}
             maxLength={4200}
             value={description}
@@ -138,6 +165,8 @@ export function Editor({ draft, save, close }) {
           Hashtags
           <textarea
             required
+            name="hashtags"
+            spellCheck={false}
             rows={2}
             maxLength={610}
             value={tags}
@@ -170,7 +199,7 @@ export function Help({ close }) {
         <h3>3. Make it yours</h3>
         <p>
           Use the pencil to edit. Copy a single title, description or hashtag, or copy the whole
-          set. Choose Preview to try your thumbnail and copy a kit with just your preferred title.
+          set. Select a title to preview it with your thumbnail and copy a kit with just that title.
           Bookmark drafts to keep them in Saved.
         </p>
         <p>
@@ -182,44 +211,99 @@ export function Help({ close }) {
   )
 }
 
-export function ProviderSettings({ settings, apiKey, close, save }) {
-  const [mode, setMode] = useState(settings.mode)
+export function ProviderSettings({ settings, initialMode = settings.mode, apiKey, close, save }) {
+  const [mode, setMode] = useState(initialMode)
   const [serverUrl, setServerUrl] = useState(settings.serverUrl || '')
-  const [endpoint, setEndpoint] = useState(settings.endpoint)
-  const [model, setModel] = useState(settings.model)
-  const [key, setKey] = useState(apiKey)
+  const [providers, setProviders] = useState(() => ({
+    custom:
+      settings.mode === 'custom'
+        ? settings
+        : {
+            endpoint: 'https://api.openai.com/v1/chat/completions',
+            model: 'gpt-4o-mini',
+          },
+    local:
+      settings.mode === 'local'
+        ? settings
+        : {
+            endpoint: 'http://localhost:11434/v1/chat/completions',
+            model: 'qwen2.5',
+          },
+  }))
+  const { endpoint = '', model = '', format = 'auto', auth = 'auto' } = providers[mode] ?? {}
+  const kind = detectFormat(endpoint, format)
+  const showModel = needsModel(endpoint, kind)
+  const requestUrl = URL.parse(endpoint) && apiEndpoint(endpoint, kind, model.trim())
+  const nvidia = mode === 'custom' && isNvidiaQwen(endpoint.trim(), model.trim())
+  const openRouter = mode === 'custom' && endpoint.trim() === openRouterFree.endpoint
+  const [key, setKey] = useState(initialMode === settings.mode ? apiKey : '')
   const [error, setError] = useState('')
 
   function chooseMode(next) {
     setMode(next)
-    if (next === 'local' && !endpoint) {
-      setEndpoint('http://localhost:11434/v1/chat/completions')
-      setModel('qwen2.5')
-    } else if (next === 'custom' && !endpoint) {
-      setEndpoint('https://api.openai.com/v1/chat/completions')
-      setModel('gpt-4o-mini')
-    }
+    setKey('')
+    setError('')
+  }
+
+  function updateProvider(patch) {
+    if ('endpoint' in patch && patch.endpoint !== endpoint) setKey('')
+    setProviders({ ...providers, [mode]: { ...providers[mode], ...patch } })
+    setError('')
+  }
+
+  function applyPreset(preset) {
+    if (mode !== 'custom' || endpoint !== preset.endpoint) setKey('')
+    setMode('custom')
+    setProviders({ ...providers, custom: { ...preset, format: 'auto', auth: 'auto' } })
+    setError('')
+  }
+
+  function recognizeEndpoint() {
+    if (mode !== 'custom') return
+    const next = normalizeCustomProvider({ endpoint, model, format })
+    if (next.endpoint !== endpoint || next.model !== model) updateProvider(next)
   }
 
   function submit(e) {
     e.preventDefault()
-    const problem = validateProviderSettings({ mode, serverUrl, endpoint, model })
+    const problem = validateProviderSettings({ mode, serverUrl, endpoint, model, format, auth })
     if (problem) return setError(problem)
+    const token = key.trim().replace(/^Bearer\s+/i, '')
+    if (nvidia && !token) return setError('Enter your NVIDIA API key.')
+    if (mode !== 'server' && /[^!-~]/.test(token))
+      return setError('Check the API key for spaces or invalid characters.')
     save({
       mode,
-      serverUrl: serverUrl.trim(),
+      serverUrl: mode === 'server' ? serverUrl.trim() : settings.serverUrl,
       endpoint: endpoint.trim(),
-      model: model.trim(),
-      apiKey: mode === 'server' ? '' : key,
+      model: showModel ? model.trim() : '',
+      format,
+      auth,
+      apiKey: mode === 'server' ? '' : token,
     })
   }
 
   return (
-    <Modal title="API settings" close={close}>
+    <Modal title="API settings" close={close} className="api-dialog">
       <form className="editor provider-settings" onSubmit={submit}>
+        <div className="presets" role="group" aria-label="Quick setup">
+          <span>Quick setup</span>
+          <button
+            type="button"
+            aria-pressed={openRouter && model === openRouterFree.model}
+            onClick={() => applyPreset(openRouterFree)}
+          >
+            OpenRouter Free
+          </button>
+          {isLocalApp() && (
+            <button type="button" aria-pressed={nvidia} onClick={() => applyPreset(nvidiaQwen)}>
+              NVIDIA Qwen
+            </button>
+          )}
+        </div>
         <label>
           Generation provider
-          <select value={mode} onChange={(e) => chooseMode(e.target.value)}>
+          <select name="provider" value={mode} onChange={(e) => chooseMode(e.target.value)}>
             <option value="server">App server</option>
             <option value="custom">Custom API</option>
             <option value="local">Local API</option>
@@ -230,6 +314,8 @@ export function ProviderSettings({ settings, apiKey, close, save }) {
             Backend URL (optional for same-origin hosting)
             <input
               type="url"
+              name="backend"
+              spellCheck={false}
               autoComplete="url"
               value={serverUrl}
               placeholder="https://your-node-server.example"
@@ -239,11 +325,44 @@ export function ProviderSettings({ settings, apiKey, close, save }) {
         )}
         {mode !== 'server' && (
           <>
+            <div className="api-options">
+              <label>
+                API format
+                <select
+                  name="format"
+                  value={format}
+                  onChange={(e) => updateProvider({ format: e.target.value })}
+                >
+                  {Object.entries(apiFormats).map(([id, label]) => (
+                    <option key={id} value={id}>
+                      {label}
+                    </option>
+                  ))}
+                </select>
+              </label>
+              <label>
+                Key header
+                <select
+                  name="auth"
+                  value={auth}
+                  onChange={(e) => updateProvider({ auth: e.target.value })}
+                >
+                  {Object.entries(authTypes).map(([id, label]) => (
+                    <option key={id} value={id}>
+                      {label}
+                    </option>
+                  ))}
+                </select>
+              </label>
+            </div>
             <label>
-              OpenAI-compatible endpoint
+              API endpoint
               <input
                 type="url"
+                name="endpoint"
                 required
+                spellCheck={false}
+                maxLength={2048}
                 autoComplete="url"
                 value={endpoint}
                 placeholder={
@@ -251,23 +370,38 @@ export function ProviderSettings({ settings, apiKey, close, save }) {
                     ? 'http://localhost:11434/v1/chat/completions'
                     : 'https://api.example.com/v1/chat/completions'
                 }
-                onChange={(e) => setEndpoint(e.target.value)}
+                onChange={(e) => updateProvider({ endpoint: e.target.value })}
+                onBlur={recognizeEndpoint}
               />
             </label>
+            {requestUrl && requestUrl !== endpoint && !/[?#@]/.test(endpoint) && (
+              <small className="request-url">Requests go to {requestUrl}</small>
+            )}
+            {showModel && (
+              <label>
+                Model
+                <input
+                  required
+                  autoComplete="off"
+                  spellCheck={false}
+                  maxLength={256}
+                  name="model"
+                  value={model}
+                  placeholder={mode === 'local' ? 'qwen2.5' : 'gpt-4o-mini'}
+                  onChange={(e) => updateProvider({ model: e.target.value })}
+                  onBlur={recognizeEndpoint}
+                />
+              </label>
+            )}
             <label>
-              Model
-              <input
-                required
-                value={model}
-                placeholder={mode === 'local' ? 'qwen2.5' : 'gpt-4o-mini'}
-                onChange={(e) => setModel(e.target.value)}
-              />
-            </label>
-            <label>
-              API key (optional for local APIs)
+              {nvidia ? 'NVIDIA API key' : 'API key (if required)'}
               <input
                 type="password"
+                name="api-key"
                 autoComplete="off"
+                placeholder={
+                  openRouter ? 'Paste your OpenRouter key…' : nvidia ? 'Paste your NVIDIA key…' : ''
+                }
                 spellCheck="false"
                 value={key}
                 onChange={(e) => setKey(e.target.value)}
@@ -276,9 +410,23 @@ export function ProviderSettings({ settings, apiKey, close, save }) {
           </>
         )}
         <p className="provider-note">
-          {mode === 'server'
-            ? 'For GitHub Pages, enter your Node backend URL here. Configure its provider key on the server and allow this site in CORS_ORIGIN. GitHub Pages itself has no server.'
-            : 'The browser sends your request and key directly to this endpoint. The key stays in memory only. The endpoint must allow browser CORS access. Local API example: Ollama at localhost:11434.'}
+          {mode === 'server' ? (
+            'Leave the URL blank to use this app’s server. To use your own key, choose Custom API or a quick setup above.'
+          ) : (
+            <>
+              {openRouter && (
+                <>
+                  <a href="https://openrouter.ai/settings/keys" target="_blank" rel="noreferrer">
+                    Get an OpenRouter key ↗
+                  </a>{' '}
+                </>
+              )}
+              {mode === 'custom' && isLocalApp()
+                ? 'Your local server forwards the brief and key to this provider.'
+                : 'Your browser contacts the provider directly. It must allow CORS.'}{' '}
+              Reloading clears the key.
+            </>
+          )}
         </p>
         {error && <p role="alert">{error}</p>}
         <button className="primary">

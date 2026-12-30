@@ -169,14 +169,55 @@ test('server mode targets the configured backend origin', async (t) => {
     requestedUrl = url
     return Response.json(draft)
   })
-  const result = await requestIdeas(
-    sample.input,
-    AbortSignal.timeout(2000),
-    () => {},
-    { mode: 'server', serverUrl: 'https://api.example.com' },
-  )
+  const result = await requestIdeas(sample.input, AbortSignal.timeout(2000), () => {}, {
+    mode: 'server',
+    serverUrl: 'https://api.example.com',
+  })
   assert.equal(requestedUrl, 'https://api.example.com/api/generate')
   assert.deepEqual(result, draft)
+})
+
+test('missing or incompatible app servers return a message instead of a broken draft', async (t) => {
+  const responses = [
+    new Response('<html>Static site</html>', { status: 405 }),
+    Response.json({ unexpected: true }),
+    Response.json({ ...draft, titles: [{}, 'Title', 'Third'] }),
+    new Response('Too many requests', { status: 429 }),
+  ]
+  t.mock.method(globalThis, 'fetch', async () => responses.shift())
+  for (const expected of [/API settings/, /invalid draft/, /invalid draft/, /Too many requests/]) {
+    const result = await requestIdeas(sample.input, AbortSignal.timeout(2000), () => {})
+    assert.match(result.error, expected)
+  }
+})
+
+test('app server stream accepts a final draft without a trailing newline', async (t) => {
+  const body = JSON.stringify({ stage: 'start' }) + '\n' + JSON.stringify({ draft })
+  t.mock.method(
+    globalThis,
+    'fetch',
+    async () => new Response(body, { headers: { 'Content-Type': 'application/x-ndjson' } }),
+  )
+  const result = await requestIdeas(sample.input, AbortSignal.timeout(2000), () => {})
+  assert.deepEqual(result, draft)
+})
+
+test('custom API skips invalid candidates and gives actionable authentication errors', async () => {
+  const request = (response) =>
+    requestBrowserIdeas(
+      { mode: 'custom', endpoint: 'https://provider.example/v1/chat/completions', model: 'model' },
+      '',
+      sample.input,
+      AbortSignal.timeout(2000),
+      () => {},
+      async () => response,
+    )
+  const data = { ...draft, titles: ['', 'A', draft.titles[0] + '!', ...draft.titles] }
+  const content = '  ```json\n' + JSON.stringify(data) + '\n```  '
+  const result = await request(Response.json({ choices: [{ message: { content } }] }))
+  assert.deepEqual(result.titles, [data.titles[2], ...draft.titles.slice(1)])
+  await assert.rejects(request(new Response('private', { status: 401 })), /re-enter your key/)
+  await assert.rejects(request(new Response('private', { status: 429 })), /quota/)
 })
 
 test('invalid API drafts are rejected instead of displayed as generated ideas', async () => {

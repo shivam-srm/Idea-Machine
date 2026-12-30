@@ -2,11 +2,22 @@
 
 **A creative brief, three title options and one decision.**
 
-**Project** · Hackathon web application by Creative Mindset<br>
+**Project** · UI/UX design assignment by Creative Mindset<br>
 **Scope** · Interaction design, visual identity, responsive UI, implementation and functional testing<br>
 **Audience** · Musicians, filmmakers and creators preparing YouTube uploads
 
 ![The desktop studio with a music brief on the left and editable options on the right](images/song-studio.png)
+
+## Try the design in 30 seconds
+
+Open the [running studio](http://localhost:3000/) after [local setup](../README.md#run-locally). The examples below work without an AI key.
+
+1. Choose **Film**. Watch the logo, artwork and controls change together. The film brief and all three title ideas change too.
+2. Click **Would You Open a Letter From Your Future Self?** to see the title paired with a thumbnail.
+3. Select **The Handwriting Was Hers**. Compare the mystery of the short title with the context in the longer question. Choose **Copy selected kit**.
+4. Bookmark the draft, return to **Song** and come back to **Film**. The studio remembers each brief and draft during the session. Open **Saved** to revisit the bookmark after a reload.
+
+The [short walkthrough](images/idea-machine-demo.mp4) shows this interaction with a sample draft and a close-up of the logo animation.
 
 ## The design question
 
@@ -26,7 +37,7 @@ A creator describes a midnight drive through Tokyo set to synthwave.
 
 ![Choosing a shorter, more personal title in the mobile feed simulation](images/title-preview.png)
 
-The preview shows one thumbnail and three radio choices. Switching the title holds the image constant. A character count sits next to each option. The preview limits the visible title to two lines so a long ending can disappear. **Copy selected kit** preserves the complete title even if the preview truncates it. The image is a browser object URL that the app releases when the dialog closes.
+Selecting any title opens the preview with that choice active. Switching titles holds the image constant. A long ending can disappear after two lines, even when the title meets the character limit. The preview measures the rendered text and tells the creator when the ending is cut off. **Copy selected kit** preserves the complete title. The thumbnail stays in the browser until the dialog closes.
 
 ## What changed during development
 
@@ -38,21 +49,25 @@ The preview shows one thumbnail and three radio choices. Switching the title hol
 | Local generation could take several seconds. | Keep the existing draft visible, show progress stages, and offer cancellation. |
 | At small widths, numbers broke onto separate lines. Tablet checks also exposed horizontal overflow. | Give the track numbers fixed space, stack the cards on narrow screens and test the layout at ten widths. |
 | Copying every alternative left more work at upload time. | Keep **Copy all** for brainstorming and add **Copy selected kit** for a final choice. |
+| Switching from a finished film draft to a song could leave the film’s titles visible. | Keep separate session drafts, including the topic, tone and video format for each medium. |
+| A long description pushed the form controls apart. | Show a four-line excerpt with an expansion control. Copying always includes the entire description. |
+| Someone trying the studio for the first time may have no AI provider. | Let them explore, edit and save labeled examples. Offer API setup when they request new writing. |
+| On a short phone screen, the copy action sat below the visible choices. | Compact the preview and keep the copy action in reach as the options scroll. |
 
 ## Visual language
 
-The black background and bright green controls take inspiration from music streaming interfaces. A cassette and record introduce Song mode. A clapperboard and film reel introduce Film mode. The custom SVG controls repeat the mixer, tape and record motifs at a smaller scale.
+The studio pairs a dark work surface with two visual cues for each medium. Lime controls and a cassette identify Song mode. Violet controls and a clapperboard identify Film mode. Shared panel positions keep editing and copying predictable when the creator changes modes.
 
 - **Anton** gives the headline and title numbers the proportions of a concert poster.
 - **Inter** keeps labels, longer drafts and editing controls readable at smaller sizes.
-- **Green** signals selection and action. Icons, pressed states, text labels and radio controls give additional cues.
-- **Motion** marks changes. The clapper snaps when Film is selected, progress bars move during generation, and the title rows arrive in sequence. The interface honors reduced-motion settings.
+- **Selection** uses icons, pressed states, text labels and radio controls alongside color. The filled primary button draws attention to generation.
+- **Motion** connects the mark to the work. Five equalizer bars rise in sequence and a small sparkle appears on load. The animation replays on hover and switches to a repeating pulse while the model writes. With reduced motion enabled, the logo stays still and written progress messages remain visible.
 
 ![Film mode with a different brief and a time-travel sample](images/film-studio.png)
 
 ## Small screens and keyboard use
 
-On desktop, the brief and draft remain side by side. Narrow layouts stack them and move focus to the completed draft. Ctrl or ⌘ + Enter runs generation from the topic box. Escape closes dialogs, and keyboard users can move between preview options with arrow keys.
+On desktop, the brief and draft remain side by side. Narrow layouts stack them and move focus to the completed draft. The first Tab reveals a shortcut to the topic field. Ctrl or ⌘ + Enter runs generation there. Escape closes dialogs, and keyboard users can move between preview options with arrow keys. **Undo** reverses the last removal while History or Saved stays open.
 
 <p align="center"><img src="images/mobile.png" alt="Film mode stacked on a 390-pixel-wide phone" width="320"></p>
 

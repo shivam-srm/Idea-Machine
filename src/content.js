@@ -1,3 +1,5 @@
+import { formats, tones, types } from '../shared.js'
+
 export const sample = {
   id: 'sample',
   source: 'Example',
@@ -55,12 +57,33 @@ export const suggestions = {
 
 export const storageKey = 'idea-machine-v1'
 
+// Both saved edits and generated drafts must be safe to open in the editor and preview.
+export function isDraft(draft) {
+  const text = (s) => typeof s === 'string' && s.trim().length > 0
+  return (
+    Array.isArray(draft?.titles) &&
+    draft.titles.length === 3 &&
+    draft.titles.every(text) &&
+    text(draft.description) &&
+    Array.isArray(draft.hashtags) &&
+    draft.hashtags.length > 0 &&
+    draft.hashtags.every(text) &&
+    (draft.source === undefined || text(draft.source))
+  )
+}
+
 export function readLibrary() {
   try {
     const data = JSON.parse(localStorage.getItem(storageKey))
     if (Array.isArray(data))
       return data.filter(
-        (d) => d?.input?.topic && Array.isArray(d.titles) && Array.isArray(d.hashtags),
+        (d) =>
+          isDraft(d) &&
+          typeof d.id === 'string' &&
+          typeof d.input?.topic === 'string' &&
+          types.includes(d.input.type) &&
+          tones.includes(d.input.tone) &&
+          formats[d.input.type].includes(d.input.format),
       )
   } catch {
     /* Storage may be disabled in a private browser. */

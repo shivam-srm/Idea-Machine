@@ -1,6 +1,9 @@
 import { rateLimit } from 'express-rate-limit'
 import express from 'express'
-import { generate, brief } from './generate.js'
+import { generate, generateHosted, brief } from './generate.js'
+import { customRoute, nvidiaRoute } from '../shared.js'
+import { ApiError } from '../api.js'
+import { customFailure, customProvider } from './custom.js'
 
 export function createApp(
   run = generate,
@@ -27,13 +30,14 @@ export function createApp(
   app.use((req, res, next) => {
     res.set(
       'Content-Security-Policy',
-      "default-src 'self'; img-src 'self' blob:; object-src 'none'; base-uri 'none'; form-action 'self'",
+      "default-src 'self'; connect-src 'self' https: http://localhost:* http://127.0.0.1:*; img-src 'self' blob:; object-src 'none'; base-uri 'none'; form-action 'self'",
     )
     next()
   })
   if (allowedOrigin) {
     app.use('/api', (req, res, next) => {
       const origin = req.get('Origin')
+      if (origin === req.protocol + '://' + req.get('Host')) return next()
       if (origin && origin !== allowedOrigin)
         return res.status(403).json({ error: 'Origin not allowed.' })
       if (origin) {
@@ -64,13 +68,34 @@ export function createApp(
   }
   app.use(express.json({ limit: '6kb' }))
   let active = 0
-  app.post('/api/generate', async (req, res) => {
+  app.post('/api/generate', (req, res) => handleGeneration(req, res, run))
+  function handleCustom(req, res) {
+    let provider
+    try {
+      provider = customProvider(req)
+    } catch (error) {
+      if (!(error instanceof ApiError)) throw error
+      return res.status(error.status).json({ error: error.message })
+    }
+    return handleGeneration(req, res, (input, signal, progress) =>
+      generateHosted(input, signal, progress, provider),
+    )
+  }
+  app.post(customRoute, handleCustom)
+  app.post(nvidiaRoute, handleCustom)
+  async function handleGeneration(req, res, generateDraft) {
     res.set('Cache-Control', 'no-store')
-    const input = brief.safeParse(req.body)
+    const input = brief.safeParse(req.route.path === customRoute ? req.body?.input : req.body)
     if (!input.success)
       return res
         .status(400)
         .json({ error: 'Check your topic, tone and video format, then try again.' })
+    if (!generateDraft)
+      return res.status(503).json({
+        code: 'no_provider',
+        error:
+          'No model is configured on this server. Open API settings and choose Custom API or Local API.',
+      })
     if (active >= maxActive)
       return res
         .status(429)
@@ -89,21 +114,24 @@ export function createApp(
     res.on('close', () => controller.abort())
     try {
       const signal = AbortSignal.any([controller.signal, AbortSignal.timeout(75000)])
-      const draft = await run(input.data, signal, progress)
+      const draft = await generateDraft(input.data, signal, progress)
       if (streaming) res.end(JSON.stringify({ draft }) + '\n')
       else res.json(draft)
     } catch (error) {
       console.warn('Generation failed', error.name)
       if (res.destroyed) return
       const failure = {
-        error: 'Couldn’t generate a complete draft. Try again or simplify the topic.',
+        error:
+          req.route.path !== '/api/generate'
+            ? customFailure(error, req.route.path === nvidiaRoute)
+            : 'Couldn’t generate a complete draft. Try again or simplify the topic.',
       }
       if (streaming) res.end(JSON.stringify(failure) + '\n')
       else res.status(503).json(failure)
     } finally {
       active--
     }
-  })
+  }
   app.use(express.static('dist'))
   app.use((err, req, res, next) =>
     res.status(err.status || 500).json({ error: 'Invalid request.' }),

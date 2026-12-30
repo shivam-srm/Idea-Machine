@@ -6,6 +6,8 @@
 
 ## Try it
 
+For a [24-second walkthrough](docs/images/idea-machine-demo.mp4), watch the Film example go from three titles to one upload kit. To follow along without an API key, choose **Film** and jump to step 4. Generating new text in step 3 requires a [configured provider](README.md#use-openrouter-for-free).
+
 1. **Start with the example.** The Tokyo night drive draft is a built-in sample. Choose **Film** and enter “A night bus driver finds a letter addressed to herself, dated ten years from now.” Or use **Surprise me** to fill in a suggested topic for the selected content type.
 2. **Set the direction.** Choose **Mysterious** for Tone and **Short film** for Video format. For a song, you could try **Chill** and **Live performance**. Leave the format on **Auto** to describe the song or film without narrowing it to a specific format.
 3. **Generate ideas.** Click the button or press Ctrl + Enter (⌘ + Enter on Mac) in the topic box. Your previous draft stays visible while you wait. You can cancel without losing it. When the new draft appears, the badge identifies the AI that wrote it.
@@ -15,7 +17,11 @@
 
 ## How the app turns a topic into a draft
 
-The browser runs a React interface built with Vite. When you generate, it sends the content type, topic, tone and video format to the app’s Express server through `POST /api/generate`.
+The browser runs a React interface built with Vite. Choose **API settings** to select a provider. With **Custom API** on localhost, the local Node server forwards your brief and key to the public HTTPS endpoint you select. It supports Chat Completions, Responses, Anthropic Messages, Gemini generateContent and direct JSON drafts. Choose **Direct JSON draft** if your service accepts the four brief fields and writes its own draft.
+
+**Local API** and **Custom API** on static hosting send requests directly from your browser, which requires CORS support. The app keeps the key in memory until you reload the page, change endpoints or switch providers.
+
+With **App server**, the browser sends the content type, topic, tone and video format to the app’s Express server through `POST /api/generate`. The steps below describe this server route.
 
 **Input checks.** The topic can be up to 300 characters and must contain a letter or number. The server uses Zod to verify the input, including whether the video format fits the content type. For example, a trailer belongs to Film and a remix belongs to Song.
 

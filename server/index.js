@@ -5,17 +5,21 @@ import { getProvider } from './provider.js'
 
 const provider = getProvider()
 const hasLocal = existsSync('models/qwen.gguf')
-if (!provider && !hasLocal) {
-  throw new Error(
-    'Run npm run setup:model or configure AI_API_URL or OPENAI_API_KEY before starting.',
-  )
-}
 const port = Number(process.env.PORT || 3000)
 // Local generation shares a single inference context, including during fallback.
-const run = (input, signal, progress) => generate(input, signal, progress, provider)
-createApp(run, { maxActive: hasLocal ? 1 : 4 }).listen(port, '0.0.0.0', () =>
-  console.log('Idea Machine listening on port', port),
-)
-
-if (!provider)
-  loadLocal().catch((error) => console.error('Local model failed to load', error.message))
+const run =
+  provider || hasLocal
+    ? (input, signal, progress) => generate(input, signal, progress, provider)
+    : null
+const server = createApp(run, { maxActive: hasLocal ? 1 : 4 }).listen(port, '0.0.0.0', (error) => {
+  if (error) {
+    console.error('Could not start Idea Machine on port', port, error.code)
+    process.exitCode = 1
+    return
+  }
+  const url = 'http://localhost:' + server.address().port
+  console.log('Idea Machine listening at', url)
+  if (!run) console.log('No server model configured. Set up a custom API at', url + '/#custom-api')
+  if (hasLocal && !provider)
+    loadLocal().catch((error) => console.error('Local model failed to load', error.message))
+})

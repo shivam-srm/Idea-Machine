@@ -147,22 +147,27 @@ async function local(prompt, signal, progress) {
   }
 }
 
+// A user-supplied key is scoped to a single hosted request, without local fallback.
+export async function generateHosted(input, signal, progress, provider) {
+  progress('ideas')
+  const draft = await runProvider(provider, input, messages(input), schema, signal)
+  return { ...curate(draft, input.topic), source: provider.source }
+}
+
 export async function generate(
   input,
   signal = AbortSignal.timeout(75000),
   progress = () => {},
   provider = getProvider(),
 ) {
-  const prompt = messages(input)
   if (provider) {
-    progress('ideas')
     try {
-      const draft = await runProvider(provider, input, prompt, schema, signal)
-      return { ...curate(draft, input.topic), source: provider.source }
+      return await generateHosted(input, signal, progress, provider)
     } catch (e) {
       if (signal.aborted || !existsSync(modelPath)) throw e
     }
   }
+  const prompt = messages(input)
   for (let attempt = 0; ; attempt++) {
     try {
       return { ...curate(await local(prompt, signal, progress), input.topic), source: 'Local AI' }
