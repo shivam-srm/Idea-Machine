@@ -394,7 +394,7 @@ function App() {
               YouTube Idea <em>Generator</em>
             </h1>
             <p>
-              Turn a song or film topic into catchy titles, a description, and hashtags with AI.
+              Turn a song or film topic into three YouTube titles, a description, and hashtags with AI.
             </p>
           </div>
         </div>

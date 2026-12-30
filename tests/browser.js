@@ -39,8 +39,26 @@ try {
   const clipboard = () => page.evaluate(() => navigator.clipboard.readText())
   await page.getByText('Example', { exact: true }).waitFor()
   await page.evaluate(() => document.fonts.ready)
+  for (const face of ['Anton', 'Inter']) {
+    assert.ok(
+      await page.evaluate(
+        (name) =>
+          [...document.fonts].some((font) => font.family === name && font.status === 'loaded'),
+        face,
+      ),
+      face + ' did not load',
+    )
+  }
   for (const width of [1440, 1280, 1024, 860, 800, 620, 430, 390, 360, 320]) {
     await page.setViewportSize({ width, height: 768 })
+    const lines = await page
+      .locator('h1')
+      .evaluate((el) => Math.round(el.clientHeight / parseFloat(getComputedStyle(el).lineHeight)))
+    assert.equal(lines, width > 850 ? 1 : 2, 'headline wrapping at ' + width)
+    const titleStarts = await page
+      .locator('ol li span[dir]')
+      .evaluateAll((nodes) => nodes.map((node) => node.getBoundingClientRect().left))
+    assert.equal(new Set(titleStarts).size, 1, 'title alignment at ' + width)
     assert.ok(
       await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth),
       'overflow ' + width,

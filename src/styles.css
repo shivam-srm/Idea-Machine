@@ -1,4 +1,10 @@
 @font-face {
+  font-family: Anton;
+  src: url('@fontsource/anton/files/anton-latin-400-normal.woff2') format('woff2');
+  font-weight: 400;
+  font-display: swap;
+}
+@font-face {
   font-family: Inter;
   src: url('@fontsource-variable/inter/files/inter-latin-wght-normal.woff2');
   font-weight: 100 900;
@@ -103,10 +109,15 @@ header {
 nav {
   height: 74px;
 }
+.brand,
+h1 {
+  font-family: Anton, Impact, sans-serif;
+  text-transform: uppercase;
+  font-weight: 400;
+}
 .brand {
-  font-size: 23px;
-  font-weight: 780;
-  letter-spacing: -1px;
+  font-size: 25px;
+  letter-spacing: 0.01em;
   gap: 11px;
 }
 .brand img {
@@ -178,14 +189,16 @@ nav {
   position: relative;
 }
 h1 {
-  font-size: clamp(37px, 3.95vw, 52px);
-  font-weight: 790;
-  letter-spacing: -0.058em;
-  line-height: 1.14;
+  font-size: min(4.55vw, 60px);
+  letter-spacing: -0.005em;
+  line-height: 1.1;
 }
 em {
+  display: inline-block;
   color: var(--green);
   font-style: normal;
+  transform: skewX(-7deg);
+  margin-left: 0.04em;
 }
 .hero p {
   color: #bcbcbc;
@@ -194,7 +207,7 @@ em {
   max-width: 445px;
   line-height: 1.55;
   letter-spacing: -0.25px;
-  text-wrap: pretty;
+  text-wrap: balance;
 }
 .workspace {
   display: grid;
@@ -219,8 +232,8 @@ dialog {
   margin-bottom: 22px;
 }
 h2 {
-  font-size: 21px;
-  font-weight: 710;
+  font-size: 22px;
+  font-weight: 720;
   gap: 11px;
   letter-spacing: -0.7px;
 }
@@ -446,8 +459,8 @@ fieldset {
   height: 22px;
 }
 .badge {
-  font-size: 11px;
-  color: #b5b5b5;
+  font-size: 12px;
+  color: #c5c5c5;
   font-weight: 540;
   letter-spacing: 0.1px;
   background: #2d2d2d;
@@ -475,15 +488,17 @@ ol li {
   background: #232323;
   min-height: 50px;
   font-size: 15px;
-  font-weight: 490;
+  font-weight: 530;
   line-height: 1.45;
   letter-spacing: -0.2px;
   padding: 7px 9px 7px 16px;
 }
 .num {
-  flex: none;
-  font-size: 13px;
-  font-weight: 580;
+  flex: 0 0 1.1em;
+  font-family: Anton, Impact, sans-serif;
+  font-size: 16px;
+  font-weight: 400;
+  letter-spacing: 0.04em;
   color: var(--green);
   font-variant-numeric: tabular-nums;
 }
@@ -797,12 +812,15 @@ dialog::backdrop {
     min-height: 185px;
   }
   h1 {
-    font-size: 36px;
+    font-size: 45px;
     max-width: 330px;
     line-height: 1.06;
   }
   em {
     display: block;
+    width: fit-content;
+    margin-left: 0;
+    transform-origin: bottom left;
   }
   .hero p {
     max-width: 335px;
@@ -843,7 +861,7 @@ dialog::backdrop {
     height: 63px;
   }
   .brand {
-    font-size: 19px;
+    font-size: 21px;
     gap: 8px;
   }
   .brand img {
@@ -865,7 +883,7 @@ dialog::backdrop {
     width: 100%;
   }
   h1 {
-    font-size: clamp(27px, 6.9vw, 36px);
+    font-size: clamp(28px, 8.2vw, 44px);
   }
   .hero p {
     max-width: 85%;
@@ -923,10 +941,8 @@ dialog::backdrop {
   ol li {
     gap: 10px;
     padding: 9px 5px 9px 11px;
-    font-size: 14px;
-  }
-  .result-block p {
-    font-size: 14px;
+    font-size: 15px;
+    text-wrap: pretty;
   }
   .dialog-inner {
     padding: 19px;
@@ -955,9 +971,7 @@ dialog::backdrop {
   .art {
     width: 53%;
   }
-  h1 {
-    font-size: 25px;
-  }
+
   .select svg:first-child,
   .copy-all svg {
     display: none;
@@ -972,7 +986,7 @@ dialog::backdrop {
     gap: 0;
   }
   .brand {
-    font-size: 17px;
+    font-size: 20px;
   }
   .hero p {
     max-width: 100%;
